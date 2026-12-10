@@ -75,7 +75,7 @@
   }
 
   function stepShell(n, title, sub, field, msg, last) {
-    app.className = "wrap";
+    app.className = "wrap qpage";
     app.innerHTML =
       '<div class="q-top"><span>Step <b>' + n + "</b> of 2</span></div>" +
       '<div class="dots" aria-hidden="true"><i class="done"></i><i class="' + (n === 2 ? "done" : "on") + '"></i></div>' +
@@ -83,15 +83,20 @@
       '<p class="lead">' + sub + "</p>" +
       '<form class="card" id="f" novalidate>' + field +
       '<p class="err" id="err" role="alert">' + esc(msg || "") + "</p>" +
-      '<div class="q-nav" style="margin-top:6px"><button class="btn btn-ghost" type="button" id="back" aria-label="Back">' + BACK + '</button>' +
-      '<button class="btn btn-primary" id="go" type="submit">' + (last ? "Start the quiz" : "Continue") + " " + ARROW + "</button></div></form>";
+      '</form><div class="q-nav fixed"><button class="btn btn-ghost" type="button" id="back" aria-label="Back">' + BACK + '</button>' +
+      '<button class="btn btn-primary" id="go" type="submit" form="f">' + (last ? "Start the quiz" : "Continue") + " " + ARROW + "</button></div>";
     KEYS = null; enter();
   }
 
-  // On phones the keyboard covers the Continue button: scroll it into view when a field is tapped or the keyboard opens.
-  function revealBtn() { var b = $("go"); if (b && document.activeElement && document.activeElement.tagName === "INPUT") b.scrollIntoView({ block: "end", behavior: "smooth" }); }
-  if (window.visualViewport) window.visualViewport.addEventListener("resize", function () { setTimeout(revealBtn, 60); });
-  function wireField(el, hint) { el.setAttribute("enterkeyhint", hint); el.addEventListener("focus", function () { setTimeout(revealBtn, 300); }); }
+  // Keyboard handling (how most mobile web apps do it): the Back/Continue bar is position:fixed and rides on top of the keyboard.
+  // Android Chrome shrinks the page for us (viewport meta: interactive-widget=resizes-content); iOS does not, so we measure
+  // the keyboard with visualViewport and push the bar up by that amount (--kb).
+  (function () {
+    var vv = window.visualViewport; if (!vv) return;
+    function sync() { var kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)); document.documentElement.style.setProperty("--kb", kb + "px"); }
+    vv.addEventListener("resize", sync); vv.addEventListener("scroll", sync); sync();
+  })();
+  function wireField(el, hint) { el.setAttribute("enterkeyhint", hint); }
 
   function nameScreen(msg) {
     stepShell(1, "What's your name?", "Enter your full name as it appears on the course list.",

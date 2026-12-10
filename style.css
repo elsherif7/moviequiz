@@ -354,3 +354,34 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 .opt { display: flex; align-items: center; gap: 14px; }
 .opt::after { content: ""; flex: none; margin-left: auto; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); transition: background .15s, border-color .15s; }
 .opt.on::after { background: var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b1400' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 14px no-repeat; border-color: var(--gold); }
+
+
+/* admin: danger button + confirmation dialog */
+.btn-danger { background: transparent; border: 1px solid rgba(255, 111, 125, .55); color: var(--rose); }
+.btn-danger:hover:not(:disabled) { background: rgba(255, 111, 125, .1); }
+.btn-danger.solid { background: var(--rose); border-color: var(--rose); color: #2a0509; }
+.btn-danger:disabled { opacity: .4; cursor: not-allowed; }
+.modal-bg { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(5, 6, 13, .72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.modal { width: 100%; max-width: 440px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, .6); }
+.modal h2 { font-size: 21px; letter-spacing: -.02em; margin-bottom: 10px; }
+.modal p { color: var(--muted); font-size: 15px; margin-bottom: 14px; }
+.modal p b, .modal label b { color: var(--text); }
+.modal label { display: block; font-size: 14px; font-weight: 700; color: var(--muted); margin-bottom: 7px; }
+.modal input { width: 100%; height: 50px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--ink); padding: 0 14px; font-size: 17px; font-weight: 700; letter-spacing: .06em; outline: none; }
+.modal input:focus { border-color: var(--rose); }
+.modal .err { margin: 8px 0 0; }
+.modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+
+
+/* bottom action bar rides above the on-screen keyboard (--kb is set from visualViewport) */
+.q-nav.fixed { bottom: var(--kb, 0px); }
+@media (min-width: 900px) { .q-nav.fixed { bottom: auto; } }
+
+/* buttons: no sweeping shine. Solid gold, a soft top highlight, a clear hover and press. */
+.btn-primary, .btn-primary:not(:disabled) { background: var(--gold); background-image: none; animation: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 1px 2px rgba(0, 0, 0, .35); }
+.btn-primary:not(:disabled):hover { background: #ffd35e; transform: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 4px 14px -4px rgba(255, 197, 61, .5); }
+.btn-primary:not(:disabled):active { background: #f0b82e; }
+.btn.big { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 18px -6px rgba(255, 197, 61, .45); }
+
+/* the slide-in must not leave a transform on #app afterwards: a transformed parent would trap the fixed bottom bar */
+#app.go-fwd, #app.go-back { animation-fill-mode: backwards; }

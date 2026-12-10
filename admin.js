@@ -41,11 +41,12 @@
     var students = Object.keys(ids).length, passed = Object.keys(ok).length;
     app.innerHTML = '<h1 class="hero-q" style="font-size:clamp(28px,7vw,40px)">Students\' results</h1><p class="lead">' + esc(C.title || "") + (DB.live ? "" : " (demo data from this browser)") + "</p>" +
       '<div class="stats"><div class="stat"><b>' + students + "</b><span>Students (" + n + " attempts)</span></div><div class=\"stat\"><b>" + (n ? avg.toFixed(1) : "0") + "/" + N + "</b><span>Average score</span></div><div class=\"stat\"><b>" + passed + "</b><span>Students who passed (" + pm + "+ of " + N + ")</span></div></div>" +
-      '<div class="tools"><input id="q" type="search" placeholder="Search by name or ID" value="' + esc(term) + '"><button class="btn btn-primary" id="csv" type="button">Download CSV</button><button class="btn btn-ghost" id="print" type="button">Print</button><button class="btn btn-ghost" id="refresh" type="button">Refresh</button><button class="btn btn-ghost" id="exit" type="button">Log out</button></div>' +
+      '<div class="tools"><input id="q" type="search" placeholder="Search by name or ID" value="' + esc(term) + '"><button class="btn btn-ghost" id="csv" type="button">Download CSV</button><button class="btn btn-ghost" id="print" type="button">Print</button><button class="btn btn-ghost" id="refresh" type="button">Refresh</button><button class="btn btn-ghost" id="exit" type="button">Log out</button><button class="btn btn-danger" id="reset" type="button">Reset everything</button></div>' +
       '<div class="tbl-wrap"><table><thead><tr><th>#</th><th data-k="full_name">Name</th><th data-k="student_id">ID number</th><th data-k="attempt">Try</th><th data-k="score">Score</th><th>Answers</th><th data-k="duration_sec">Time</th><th data-k="submitted_at">Submitted</th></tr></thead><tbody id="tb"></tbody></table></div>';
     body();
     $("q").addEventListener("input", function (e) { term = e.target.value; body(); });
     $("csv").addEventListener("click", csv);
+    $("reset").addEventListener("click", askReset);
     $("print").addEventListener("click", function () { window.print(); });
     $("exit").addEventListener("click", function () { try { sessionStorage.removeItem("mmq-admin"); sessionStorage.removeItem("mmq-pass"); } catch (e) {} location.href = "index.html"; });
     $("refresh").addEventListener("click", function () { fetchRows(); Z.toast("Refreshed"); });
@@ -58,6 +59,30 @@
       var marks = Q.map(function (q, k) { return '<i class="' + (r.answers[k] === q.answer ? "ok" : "") + '" title="Q' + (k + 1) + '"></i>'; }).join("");
       return "<tr><td class=\"n\">" + (i + 1) + "</td><td>" + esc(r.full_name) + "</td><td>" + esc(r.student_id) + "</td><td>" + (r.attempt || 1) + '</td><td class="sc ' + (r.score >= pm ? "pass" : "fail") + '">' + r.score + "/" + r.total + '</td><td><span class="marks">' + marks + "</span></td><td>" + fmtDur(r.duration_sec) + "</td><td>" + fmtDate(r.submitted_at) + "</td></tr>";
     }).join("") : '<tr><td colspan="8" class="empty-row">' + (rows.length ? "No student matches your search." : "No results yet.") + "</td></tr>";
+  }
+
+  // "Reset everything": a warning with a typed confirmation, then the database is emptied.
+  function askReset() {
+    var n = rows.length, bg = document.createElement("div");
+    bg.className = "modal-bg";
+    bg.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><h2 id="mt">Delete all results?</h2>' +
+      "<p>This permanently deletes <b>" + n + " result" + (n === 1 ? "" : "s") + "</b> from the database" + (DB.live ? "" : " (this browser)") + ". It cannot be undone. Download the CSV first if you want a copy.</p>" +
+      '<label for="rc">Type <b>RESET</b> to confirm</label><input id="rc" type="text" autocomplete="off" autocapitalize="characters">' +
+      '<p class="err" id="rerr" role="alert"></p>' +
+      '<div class="modal-btns"><button class="btn btn-ghost" id="rno" type="button">Cancel</button><button class="btn btn-danger solid" id="ryes" type="button" disabled>Delete everything</button></div></div>';
+    document.body.appendChild(bg);
+    var inp = bg.querySelector("#rc"), yes = bg.querySelector("#ryes");
+    function close() { bg.remove(); }
+    inp.focus();
+    inp.addEventListener("input", function () { yes.disabled = inp.value.trim().toUpperCase() !== "RESET"; });
+    bg.querySelector("#rno").addEventListener("click", close);
+    bg.addEventListener("click", function (e) { if (e.target === bg) close(); });
+    bg.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+    yes.addEventListener("click", function () {
+      yes.disabled = true; yes.textContent = "Deleting...";
+      DB.reset(pass).then(function () { close(); rows = []; show(); Z.toast("All results deleted"); })
+        .catch(function (e) { yes.disabled = false; yes.textContent = "Delete everything"; bg.querySelector("#rerr").textContent = "Could not delete: " + e.message; });
+    });
   }
 
   function csv() {

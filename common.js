@@ -53,6 +53,12 @@
       if (live) return rpc("admin_results", { p_pass: pass });
       return Promise.resolve(localAll());
     },
+    // doctor: delete every result (needs the admin password in live mode)
+    reset: function (pass) {
+      if (live) return rpc("reset_all", { p_pass: pass });
+      try { localStorage.removeItem(LOCAL_KEY); } catch (e) {}
+      return Promise.resolve(0);
+    },
     clearLocal: function () { try { localStorage.removeItem(LOCAL_KEY); } catch (e) {} }
   };
 

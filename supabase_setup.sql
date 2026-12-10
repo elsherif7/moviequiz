@@ -15,7 +15,7 @@ create table if not exists public.quiz_results (
   primary key (student_id, attempt)
 );
 
--- Nobody can read or write the table directly. Everything goes through the two functions below.
+-- Nobody can read or write the table directly. Everything goes through the functions below.
 alter table public.quiz_results enable row level security;
 revoke all on public.quiz_results from anon, authenticated;
 
@@ -53,9 +53,20 @@ end $$;
 create or replace function public.admin_results(p_pass text)
 returns setof public.quiz_results language plpgsql security definer set search_path = public as $$
 begin
-  if p_pass is distinct from 'CHANGE-THIS-PASSWORD' then raise exception 'bad password'; end if;
+  if p_pass is distinct from 'admin' then raise exception 'bad password'; end if;
   return query select * from public.quiz_results order by submitted_at desc;
 end $$;
 
-revoke all on function public.submit_result(text, text, jsonb, int), public.admin_results(text) from public;
-grant execute on function public.submit_result(text, text, jsonb, int), public.admin_results(text) to anon;
+-- The doctor's "Reset everything" button: deletes every result. Needs the same password.
+create or replace function public.reset_all(p_pass text)
+returns int language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if p_pass is distinct from 'admin' then raise exception 'bad password'; end if;
+  delete from public.quiz_results;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+revoke all on function public.submit_result(text, text, jsonb, int), public.admin_results(text), public.reset_all(text) from public;
+grant execute on function public.submit_result(text, text, jsonb, int), public.admin_results(text), public.reset_all(text) to anon;
