@@ -319,3 +319,26 @@ tbody tr:nth-child(2) { animation-delay: .04s; } tbody tr:nth-child(3) { animati
 .mt { font-size: 14.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mt small { color: var(--muted); font-weight: 600; font-size: 12.5px; }
 .tmdbc { text-align: center; font-size: 11px; color: var(--muted); margin: -4px 0 10px; }
+
+
+/* ===== poster fan (same look as the MovieMatch site) ===== */
+.home-art.fanart { background: none; border: 0; padding: 0; overflow: visible; display: block; }
+.home-art.fanart::before { width: 320px; height: 320px; right: auto; left: 50%; top: 50%; margin: -160px 0 0 -160px; }
+.fan { position: relative; height: 270px; margin: 6px auto 0; width: 100%; max-width: 380px; }
+@media (min-width: 900px) { .fan { height: 400px; max-width: 480px; } }
+.fan-p { position: absolute; bottom: 0; left: 50%; width: 36%; aspect-ratio: 2 / 3; }
+.fan-0 { transform: translateX(-125%) rotate(-9deg); transform-origin: bottom right; }
+.fan-1 { transform: translateX(-50%) translateY(-14px); z-index: 2; width: 40%; }
+.fan-2 { transform: translateX(25%) rotate(9deg); transform-origin: bottom left; }
+.fp { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; display: grid; place-items: center; box-shadow: 0 18px 36px rgba(0, 0, 0, .55); animation: fanin .9s cubic-bezier(.2, .8, .2, 1) backwards, bob 5s ease-in-out 1s infinite; }
+.fan-1 .fp { animation-delay: .15s, 1.4s; } .fan-2 .fp { animation-delay: .3s, 2.2s; }
+.fp.f1 { background: linear-gradient(150deg, #4cd3a0, #1b8a8f); } .fp.f2 { background: linear-gradient(150deg, #ffd666, #ff6f7d); } .fp.f3 { background: linear-gradient(150deg, #7aa2ff, #7b4dff); }
+.fp svg { width: 46%; fill: none; stroke: rgba(12, 13, 26, .85); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.fp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+@keyframes fanin { from { opacity: 0; transform: translateY(40px) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@media (hover: hover) { .fan-p:hover { z-index: 5; } .fp { transition: transform .25s; } .fan-p:hover .fp { transform: scale(1.06); } }
+
+/* home page without the poster picture */
+@media (min-width: 900px) { .home-grid.noart { grid-template-columns: 1fr; min-height: 0; padding: 24px 0 8px; } }
+.home-grid.noart .home-copy { max-width: 620px; }

@@ -57,19 +57,17 @@
   function homeScreen() {
     app.className = "wrap wide home";
     app.innerHTML =
-      '<div class="home-grid"><div class="home-copy">' +
+      '<div class="home-grid' + (C.showPosters ? "" : " noart") + '"><div class="home-copy">' +
       '<span class="eyebrow">' + esc(C.course || "") + (C.term ? " · " + esc(C.term) : "") + "</span>" +
       '<h1 class="hero-q">Recommender Systems <span class="grad">Quiz</span></h1>' +
       '<p class="lead">Let\'s see how much you took in from our project: the data, the models, how we tested them and what we found.</p>' +
       '<div class="stats3"><div><b>' + N + '</b><span>questions</span></div><div><b>~3</b><span>minutes</span></div><div><b>' + (C.passMark || 5) + '/' + N + '</b><span>to pass</span></div></div>' +
       '<button class="btn btn-primary btn-block big" id="go" type="button">Start the quiz ' + ARROW + "</button>" +
-      '<p class="tiny">One attempt per student · Your result goes straight to the doctor</p>' +
       "</div>" +
-      '<div class="home-art cinema" aria-hidden="true"><div class="strip"></div><p class="rec">Recommended for you</p><div class="deck"><div class="mcard m1"><div class="poster"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16v10a1 1 0 01-1 1H5a1 1 0 01-1-1V9zM4 9l2-5 4 1-2 5M10 5l4 1-2 5M14 6l4 1-2 4"/></svg><img src="images/ml-127.jpg" alt="" decoding="async"><span class="gtag">Drama</span></div><div class="minfo"><span class="mt">The Godfather <small>1972</small></span><span class="stars">\u2605\u2605\u2605\u2605\u2605</span><b>Match 97%</b></div></div><div class="mcard m2"><div class="poster"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14.500c1 1.600 2.400 2.400 4 2.400s3-.8 4-2.400M9 9.500h.01M15 9.500h.01"/></svg><img src="images/ml-1.jpg" alt="" decoding="async"><span class="gtag">Animation</span></div><div class="minfo"><span class="mt">Toy Story <small>1995</small></span><span class="stars">\u2605\u2605\u2605\u2605\u2606</span><b>Match 92%</b></div></div><div class="mcard m3"><div class="poster"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 2 5 5 5 9l-2 3H9l-2-3c0-4 2-7 5-9zM9 15l-2 4 3-1M15 15l2 4-3-1"/><circle cx="12" cy="10" r="1.6"/></svg><img src="images/ml-64.jpg" alt="" decoding="async"><span class="gtag">Drama</span></div><div class="minfo"><span class="mt">The Shawshank Redemption <small>1994</small></span><span class="stars">\u2605\u2605\u2605\u2605\u2605</span><b>Match 89%</b></div></div></div><p class="tmdbc" hidden>Poster images: TMDB</p><div class="strip"></div></div></div>' +
+      (C.showPosters ? '<div class="home-art fanart" aria-hidden="true"><div class="fan"><div class="fan-p fan-0"><div class="fp f1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16v10a1 1 0 01-1 1H5a1 1 0 01-1-1V9zM4 9l2-5 4 1-2 5M10 5l4 1-2 5M14 6l4 1-2 4"/></svg><img src="images/ml-64.jpg" alt="" decoding="async"></div></div><div class="fan-p fan-1"><div class="fp f2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16v10a1 1 0 01-1 1H5a1 1 0 01-1-1V9zM4 9l2-5 4 1-2 5M10 5l4 1-2 5M14 6l4 1-2 4"/></svg><img src="images/ml-127.jpg" alt="" decoding="async"></div></div><div class="fan-p fan-2"><div class="fp f3"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14.5c1 1.6 2.4 2.4 4 2.4s3-.8 4-2.4M9 9.5h.01M15 9.5h.01"/></svg><img src="images/ml-1.jpg" alt="" decoding="async"></div></div></div></div></div>' : "") +
       Z.madeBy();
     KEYS = function (e) { if (e.key === "Enter") { e.preventDefault(); $("go").click(); } };
-    Array.prototype.forEach.call(app.querySelectorAll(".poster img"), function (im) {   // real posters if the files are there, illustrated card if not
-      im.addEventListener("load", function () { var t = app.querySelector(".tmdbc"); if (t) t.hidden = false; });
+    Array.prototype.forEach.call(app.querySelectorAll(".fp img"), function (im) {   // real posters if the files are there, illustrated tile if not
       im.addEventListener("error", function () { im.remove(); });
     });
     enter();
@@ -192,9 +190,8 @@
     app.innerHTML = '<div class="center"><div class="spin"></div><h2>Sending your answers</h2><p class="lead" style="margin:6px auto 0">Please keep this page open.</p></div>';
     var dur = Math.max(1, Math.round((Date.now() - S.t0) / 1000));
     DB.submit({ name: S.name, id: S.id, answers: S.answers, duration: dur }).then(function (r) {
-      if (r && r.status === "duplicate") { try { sessionStorage.removeItem(SKEY); } catch (e) {} S = null; startScreen("This ID number has already submitted the quiz."); return; }
       var score = r && typeof r.score === "number" ? r.score : Z.scoreOf(S.answers);
-      var rec = { name: S.name, id: S.id, answers: S.answers, score: score, order: S.order, at: Date.now() };
+      var rec = { name: S.name, id: S.id, answers: S.answers, score: score, order: S.order, attempt: r && r.attempt, at: Date.now() };
       try { sessionStorage.removeItem(SKEY); } catch (e) {}
       S = null; result(rec, true);
     }).catch(function (e) {
@@ -216,11 +213,14 @@
     app.innerHTML =
       '<div class="score"><div class="ring" style="--p:' + pct + '"><div>' + score + '<small>/' + N + "</small></div></div>" +
       '<div class="verdict">' + (score === N ? "Perfect score, " : pass ? "Well done, " : "Keep learning, ") + esc(rec.name.split(" ")[0]) + "</div>" +
-      '<div class="who">' + esc(rec.name) + " · ID " + esc(rec.id) + "</div>" +
+      '<div class="who">' + esc(rec.name) + " · ID " + esc(rec.id) + (rec.attempt > 1 ? " · Attempt " + rec.attempt : "") + "</div>" +
       '<div class="sent' + (DB.live ? "" : " warn") + '">' + (DB.live ? (fresh ? "Your result was sent to the doctor." : "Your result was already sent to the doctor.") : "Demo mode: saved on this device only.") + "</div></div>" +
       '<section class="review"><h2>Review your answers</h2>' + rv + "</section>" +
-      (DB.live ? "" : '<button class="btn btn-primary btn-block" id="again" type="button" style="margin-top:18px">Try the quiz again</button>');
-    if ($("again")) $("again").addEventListener("click", function () { DIR = "back"; D = { name: "", id: "" }; S = null; homeScreen(); window.scrollTo(0, 0); });
+      '<button class="btn btn-primary btn-block" id="again" type="button" style="margin-top:18px">Take the quiz again</button><p class="tiny" style="text-align:center">Every attempt is saved for the doctor.</p>';
+    if ($("again")) $("again").addEventListener("click", function () {   // start a new attempt straight away with the same name and ID (new answer order)
+      S = { name: rec.name, id: rec.id, order: Q.map(function (qq) { return shuffle(qq.options.map(function (_, i) { return i; })); }), answers: Q.map(function () { return -1; }), i: 0, t0: Date.now() };
+      save(); question(); window.scrollTo(0, 0);
+    });
     KEYS = null; enter();
     var ring = app.querySelector(".ring"), num = ring.firstElementChild, tail = "<small>/" + N + "</small>";
     countUp(ring, pct, 1300, function (v) { ring.style.setProperty("--p", v); });

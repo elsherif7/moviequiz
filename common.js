@@ -37,20 +37,16 @@
 
   var DB = {
     live: live,
-    // has this student ID already submitted?
-    exists: function (id) {
-      if (live) return rpc("student_exists", { p_id: id }).then(function (v) { return v === true; });
-      return Promise.resolve(false);   // demo mode: retakes allowed for testing
-    },
-    // save a finished quiz. answers = original option index per question. Resolves { status: "ok"|"duplicate", score }
+    // students may take the quiz as many times as they like, so there is nothing to check
+    exists: function () { return Promise.resolve(false); },
+    // save a finished quiz. answers = original option index per question. Resolves { status: "ok", score, attempt }
     submit: function (p) {
       if (live) return rpc("submit_result", { p_id: p.id, p_name: p.name, p_answers: p.answers, p_duration: p.duration });
       var all = localAll();
-      all = all.filter(function (r) { return r.student_id !== p.id; });   // demo mode: a retake replaces the old result
-      var s = scoreOf(p.answers);
-      all.push({ student_id: p.id, full_name: p.name, score: s, total: window.QUIZ_QUESTIONS.length, answers: p.answers, duration_sec: p.duration, submitted_at: new Date().toISOString() });
+      var s = scoreOf(p.answers), at = all.filter(function (r) { return r.student_id === p.id; }).length + 1;
+      all.push({ student_id: p.id, attempt: at, full_name: p.name, score: s, total: window.QUIZ_QUESTIONS.length, answers: p.answers, duration_sec: p.duration, submitted_at: new Date().toISOString() });
       localSave(all);
-      return Promise.resolve({ status: "ok", score: s });
+      return Promise.resolve({ status: "ok", score: s, attempt: at });
     },
     // doctor: all results (needs the admin password in live mode)
     results: function (pass) {
