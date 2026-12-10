@@ -39,12 +39,13 @@
     var n = rows.length, avg = n ? rows.reduce(function (s, r) { return s + r.score; }, 0) / n : 0, pm = C.passMark || 5, passed = rows.filter(function (r) { return r.score >= pm; }).length;
     app.innerHTML = '<h1 class="hero-q" style="font-size:clamp(28px,7vw,40px)">Students\' results</h1><p class="lead">' + esc(C.title || "") + (DB.live ? "" : " (demo data from this browser)") + "</p>" +
       '<div class="stats"><div class="stat"><b>' + n + "</b><span>Students</span></div><div class=\"stat\"><b>" + (n ? avg.toFixed(1) : "0") + "/" + N + "</b><span>Average score</span></div><div class=\"stat\"><b>" + passed + "</b><span>Passed (" + pm + "+ of " + N + ")</span></div></div>" +
-      '<div class="tools"><input id="q" type="search" placeholder="Search by name or ID" value="' + esc(term) + '"><button class="btn btn-primary" id="csv" type="button">Download CSV</button><button class="btn btn-ghost" id="print" type="button">Print</button><button class="btn btn-ghost" id="refresh" type="button">Refresh</button></div>' +
+      '<div class="tools"><input id="q" type="search" placeholder="Search by name or ID" value="' + esc(term) + '"><button class="btn btn-primary" id="csv" type="button">Download CSV</button><button class="btn btn-ghost" id="print" type="button">Print</button><button class="btn btn-ghost" id="refresh" type="button">Refresh</button><button class="btn btn-ghost" id="exit" type="button">Log out</button></div>' +
       '<div class="tbl-wrap"><table><thead><tr><th>#</th><th data-k="full_name">Name</th><th data-k="student_id">ID number</th><th data-k="score">Score</th><th>Answers</th><th data-k="duration_sec">Time</th><th data-k="submitted_at">Submitted</th></tr></thead><tbody id="tb"></tbody></table></div>';
     body();
     $("q").addEventListener("input", function (e) { term = e.target.value; body(); });
     $("csv").addEventListener("click", csv);
     $("print").addEventListener("click", function () { window.print(); });
+    $("exit").addEventListener("click", function () { try { sessionStorage.removeItem("mmq-admin"); sessionStorage.removeItem("mmq-pass"); } catch (e) {} location.href = "index.html"; });
     $("refresh").addEventListener("click", function () { fetchRows(); Z.toast("Refreshed"); });
     app.querySelector("thead").addEventListener("click", function (e) { var th = e.target.closest("th[data-k]"); if (!th) return; var k = th.dataset.k; sortDir = sortKey === k ? -sortDir : (k === "full_name" || k === "student_id" ? 1 : -1); sortKey = k; body(); });
   }
@@ -67,6 +68,10 @@
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "quiz-results.csv"; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   }
+
+  // only reachable through the home page (name "admin", ID "admin")
+  var allowed = false; try { allowed = sessionStorage.getItem("mmq-admin") === "1"; } catch (e) {}
+  if (!allowed) { location.replace("index.html"); return; }
 
   var saved = ""; try { saved = sessionStorage.getItem("mmq-pass") || ""; } catch (e) {}
   if (!DB.live) { pass = ""; fetchRows(); }

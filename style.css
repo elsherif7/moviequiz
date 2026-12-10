@@ -138,3 +138,27 @@ td.n { color: var(--muted); }
 .hint-btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding: 9px 16px; border-radius: 999px; border: 1px dashed rgba(255, 197, 61, .5); background: transparent; color: var(--gold); font-size: 14px; font-weight: 700; }
 .hint-btn .ic { width: 17px; height: 17px; }
 .hint { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 197, 61, .08); border: 1px solid rgba(255, 197, 61, .3); color: #ffe39a; font-size: 14.5px; }
+
+/* question page: everything fits one phone screen, Back/Next always visible */
+.hint-btn { margin-top: 0; padding: 7px 14px; }
+.hint { margin: -8px 0 14px; }
+.wrap.qpage { padding-bottom: 96px; }
+.q-nav.fixed { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; margin: 0; padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom)); background: rgba(12, 13, 26, .98); box-shadow: 0 -1px 0 rgba(255, 255, 255, .08); }
+.q-nav.fixed > * { max-width: 730px; }
+.q-nav.fixed .btn-primary { flex: 1; }
+.qpage .hello { margin-bottom: 8px; font-size: 14.5px; }
+.qpage .dots { margin: 10px 0 16px; }
+.qpage .q-text { margin-bottom: 14px; }
+.qpage .opts { gap: 8px; }
+.qpage .opt { padding: 12px 14px; font-size: 15.5px; }
+@media (max-height: 700px) { .qpage .opt { padding: 10px 12px; font-size: 15px; } .qpage .q-text { font-size: 20px; } }
+
+.qpage .hello { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 6px; }
+.qpage .dots { margin: 8px 0 12px; }
+.qpage .hint { margin: -4px 0 10px; padding: 9px 12px; font-size: 13.5px; }
+.qpage .opt { padding: 9px 12px; gap: 12px; }
+.qpage .opt .l { width: 26px; height: 26px; }
+.qpage .q-text { font-size: clamp(18px, 4.8vw, 26px); margin-bottom: 10px; }
+.wrap.qpage { padding-top: calc(var(--hdr) + 10px); padding-bottom: 84px; }
+.q-nav.fixed { padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+.q-nav.fixed .btn { min-height: 44px; padding: 12px 20px; }

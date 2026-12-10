@@ -40,13 +40,13 @@
     // has this student ID already submitted?
     exists: function (id) {
       if (live) return rpc("student_exists", { p_id: id }).then(function (v) { return v === true; });
-      return Promise.resolve(localAll().some(function (r) { return r.student_id === id; }));
+      return Promise.resolve(false);   // demo mode: retakes allowed for testing
     },
     // save a finished quiz. answers = original option index per question. Resolves { status: "ok"|"duplicate", score }
     submit: function (p) {
       if (live) return rpc("submit_result", { p_id: p.id, p_name: p.name, p_answers: p.answers, p_duration: p.duration });
       var all = localAll();
-      if (all.some(function (r) { return r.student_id === p.id; })) return Promise.resolve({ status: "duplicate" });
+      all = all.filter(function (r) { return r.student_id !== p.id; });   // demo mode: a retake replaces the old result
       var s = scoreOf(p.answers);
       all.push({ student_id: p.id, full_name: p.name, score: s, total: window.QUIZ_QUESTIONS.length, answers: p.answers, duration_sec: p.duration, submitted_at: new Date().toISOString() });
       localSave(all);
