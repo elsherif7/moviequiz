@@ -88,19 +88,27 @@
     KEYS = null; enter();
   }
 
-  // Keyboard handling (how most mobile web apps do it): the Back/Continue bar is position:fixed and rides on top of the keyboard.
+  // Keyboard handling, same as MovieMatch onboarding: Continue sits in the page under the field and the page scrolls it above the keyboard.
   // Android Chrome shrinks the page for us (viewport meta: interactive-widget=resizes-content); iOS does not, so we measure
   // the keyboard with visualViewport and push the bar up by that amount (--kb).
   (function () {
     var vv = window.visualViewport; if (!vv) return;
-    function sync() { var kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)); document.documentElement.style.setProperty("--kb", kb + "px"); }
+    function sync() { var kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)); document.documentElement.style.setProperty("--kb", kb + "px"); keepAbove(); }
     vv.addEventListener("resize", sync); vv.addEventListener("scroll", sync); sync();
   })();
+  function keepAbove() {   // same as MovieMatch: field + Continue button sit clear above the keyboard
+    var ae = document.activeElement, nb = app.querySelector(".onb-next");
+    if (!nb || !ae || !ae.matches || !ae.matches("input")) return;
+    var vv = window.visualViewport, vh = vv ? vv.height : window.innerHeight, over = nb.getBoundingClientRect().bottom - (vh - 36);   // keep 36px clear under the button
+    if (Math.abs(over) > 2) window.scrollBy({ top: over, behavior: "smooth" });
+  }
+  app.addEventListener("focusin", function (e) {
+    if (e.target.matches("input")) { setTimeout(keepAbove, 300); setTimeout(keepAbove, 700); }
+  });
   function wireField(el, hint, valid) {
     function check() { $("go").disabled = !valid(el.value); }
     el.setAttribute("enterkeyhint", hint);
     el.addEventListener("input", function () { $("err").textContent = ""; check(); });
-    el.addEventListener("focus", function () { setTimeout(function () { el.scrollIntoView({ block: "center", behavior: "smooth" }); }, 300); });
     check();
     if (window.innerWidth >= 700) el.focus();   // phones: the keyboard opens when the student taps the field
   }
