@@ -7,6 +7,37 @@
   var S = null;       // { name, id, order:[[opt indexes shuffled]], answers:[-1..], i, t0 }
   var app = $("app");
 
+  /* ---------- motion helpers ---------- */
+  var DIR = "fwd", KEYS = null;
+  var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function enter() {   // slide the new screen in from the right (forward) or left (back); children rise one after another
+    app.classList.remove("go-fwd", "go-back"); void app.offsetWidth;
+    app.classList.add(DIR === "back" ? "go-back" : "go-fwd"); DIR = "fwd";
+  }
+  function countUp(el, to, ms, step) {
+    if (REDUCED) { step(to); return; }
+    var t0 = null;
+    function f(t) { if (t0 === null) t0 = t; var p = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - p, 3); step(to * e); if (p < 1) requestAnimationFrame(f); else step(to); }
+    requestAnimationFrame(f);
+  }
+  function confetti(n) {
+    if (REDUCED) return;
+    var c = document.createElement("canvas"); c.className = "confetti"; document.body.appendChild(c);
+    var x = c.getContext("2d"), W = c.width = innerWidth, H = c.height = innerHeight, cols = ["#ffc53d", "#ff6f7d", "#4cd3a0", "#ffffff", "#7aa2ff"], P = [];
+    for (var i = 0; i < n; i++) P.push({ x: W / 2 + (Math.random() - .5) * 80, y: H * .32, vx: (Math.random() - .5) * 15, vy: -Math.random() * 15 - 4, s: 5 + Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[i % cols.length] });
+    var t0 = performance.now();
+    (function tick(t) {
+      var age = t - t0; x.clearRect(0, 0, W, H);
+      P.forEach(function (p) { p.vy += .32; p.vx *= .992; p.x += p.vx; p.y += p.vy; p.r += p.vr; x.save(); x.globalAlpha = Math.max(0, 1 - age / 3600); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .6); x.restore(); });
+      if (age < 3600) requestAnimationFrame(tick); else c.remove();
+    })(t0);
+  }
+  document.addEventListener("keydown", function (e) {
+    if (!KEYS || e.ctrlKey || e.metaKey || e.altKey) return;
+    var tag = (e.target && e.target.tagName) || ""; if (tag === "INPUT" || tag === "TEXTAREA") return;
+    KEYS(e);
+  });
+
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function save() { try { sessionStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} }
   function load() {
@@ -24,15 +55,32 @@
   var D = { name: "", id: "" };   // details typed so far
 
   function homeScreen() {
-    app.className = "wrap";
+    app.className = "wrap wide home";
+    var cells = "", K = 0;
+    for (var i = 0; i < 48; i++) {
+      var r = Math.random(), cls = "cell";
+      if (r < 0.11) { cls += " k"; K++; } else if (r < 0.22) cls += " p";
+      cells += '<i class="' + cls + '" style="--d:' + (Math.random() * 4).toFixed(2) + 's"></i>';
+    }
+    var topics = ["Sparsity", "Baselines", "Item KNN", "Matrix factorization", "Cross-validation", "RMSE vs MAE", "Precision@10", "Regularization", "Cold start"];
     app.innerHTML =
-      '<p class="lead" style="font-weight:700;color:var(--gold)">' + esc(C.course || "") + (C.term ? " \u00b7 " + esc(C.term) : "") + "</p>" +
-      '<h1 class="hero-q">' + esc(C.title || "Quiz") + "</h1>" +
-      '<p class="lead">Let\'s see how much you took in from our recommender systems project: the data, the models, how we tested them and what we found.</p>' +
-      '<div class="facts"><span class="fact">' + N + ' questions</span><span class="fact">One answer each</span><span class="fact">One attempt per student</span></div>' +
-      '<button class="btn btn-primary btn-block" id="go" type="button" style="margin-top:22px">Start ' + ARROW + "</button>" +
+      '<div class="home-grid"><div class="home-copy">' +
+      '<span class="eyebrow"><i class="live"></i>' + esc(C.course || "") + (C.term ? " · " + esc(C.term) : "") + "</span>" +
+      '<h1 class="hero-q">Recommender Systems <span class="grad">Quiz</span></h1>' +
+      '<p class="lead">Let\'s see how much you took in from our project: the data, the models, how we tested them and what we found.</p>' +
+      '<div class="stats3"><div><b>' + N + '</b><span>questions</span></div><div><b>~3</b><span>minutes</span></div><div><b>' + (C.passMark || 5) + '/' + N + '</b><span>to pass</span></div></div>' +
+      '<button class="btn btn-primary btn-block big" id="go" type="button">Start the quiz ' + ARROW + "</button>" +
+      '<p class="tiny">One attempt per student · Your result goes straight to the doctor</p>' +
+      "</div>" +
+      '<div class="home-art" aria-hidden="true"><div class="chips"><span class="chip c1">\u2605 4.5</span><span class="chip c2">Match 92%</span><span class="chip c3">RMSE 0.9192</span></div><div class="matrix">' + cells + "</div>" +
+      '<div class="legend"><span><i class="cell k"></i>a rating we know</span><span><i class="cell p"></i>a prediction</span><span><i class="cell"></i>empty (most of them)</span></div>' +
+      '</div></div>' +
+      '<section class="topics"><h2>What you\'ll be tested on</h2><div class="tchips">' +
+      topics.map(function (t, i) { return '<span style="--i:' + i + '">' + esc(t) + "</span>"; }).join("") + "</div></section>" +
       (DB.live ? "" : '<p class="banner">Demo mode: the database is not connected yet, so results are only kept in this browser. See README step 1.</p>') +
       Z.madeBy();
+    KEYS = function (e) { if (e.key === "Enter") { e.preventDefault(); $("go").click(); } };
+    enter();
     $("go").addEventListener("click", function () { nameScreen(); window.scrollTo(0, 0); });
   }
 
@@ -47,13 +95,14 @@
       '<p class="err" id="err" role="alert">' + esc(msg || "") + "</p>" +
       '<div class="q-nav" style="margin-top:6px"><button class="btn btn-ghost" type="button" id="back" aria-label="Back">' + BACK + '</button>' +
       '<button class="btn btn-primary" id="go" type="submit">' + (last ? "Start the quiz" : "Continue") + " " + ARROW + "</button></div></form>";
+    KEYS = null; enter();
   }
 
   function nameScreen(msg) {
     stepShell(1, "What's your name?", "Enter your full name as it appears on the course list.",
       '<div class="field"><label for="nm">Full name</label><input id="nm" name="name" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Ahmed Ali Salem" value="' + esc(D.name) + '"></div>', msg, false);
     $("nm").focus();
-    $("back").addEventListener("click", function () { if (S && S.order) { question(); } else homeScreen(); window.scrollTo(0, 0); });
+    $("back").addEventListener("click", function () { DIR = "back"; if (S && S.order) { question(); } else homeScreen(); window.scrollTo(0, 0); });
     $("f").addEventListener("submit", function (e) {
       e.preventDefault();
       var name = $("nm").value.replace(/\s+/g, " ").trim();
@@ -63,10 +112,12 @@
   }
 
   function idScreen(msg) {
+    var isAdmin = D.name.toLowerCase() === "admin";
     stepShell(2, "And your ID number?", "Hello <b>" + esc(D.name.split(" ")[0]) + "</b>! Check it carefully: this is how the doctor finds your result.",
-      '<div class="field"><label for="sid">ID number</label><input id="sid" name="sid" type="text" autocomplete="off" maxlength="15" placeholder="e.g. 2210245306" value="' + esc(D.id) + '"></div>', msg, true);
+      '<div class="field"><label for="sid">ID number</label><input id="sid" name="sid" type="text" inputmode="' + (isAdmin ? "text" : "numeric") + '" pattern="' + (isAdmin ? ".*" : "[0-9]*") + '" autocomplete="off" maxlength="15" placeholder="e.g. 2210245306" value="' + esc(D.id) + '"></div>', msg, true);
     $("sid").focus();
-    $("back").addEventListener("click", function () { D.id = $("sid").value.replace(/\s+/g, ""); nameScreen(); window.scrollTo(0, 0); });
+    if (!isAdmin) $("sid").addEventListener("input", function () { var v = this.value.replace(/\D/g, ""); if (v !== this.value) this.value = v; });
+    $("back").addEventListener("click", function () { DIR = "back"; D.id = $("sid").value.replace(/\s+/g, ""); nameScreen(); window.scrollTo(0, 0); });
     $("f").addEventListener("submit", onStart);
   }
 
@@ -121,14 +172,25 @@
       '<button class="btn btn-primary" type="button" id="next"' + (picked < 0 ? " disabled" : "") + ">" + (i === N - 1 ? "Finish and send" : "Next") + ' <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>';
     app.querySelector(".opts").addEventListener("click", function (e) {
       var b = e.target.closest(".opt"); if (!b) return;
-      S.answers[i] = +b.dataset.o; save();
+      S.answers[i] = +b.dataset.o; save(); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
       Array.prototype.forEach.call(app.querySelectorAll(".opt"), function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", String(on)); });
       $("next").disabled = false;
       try { if (navigator.vibrate) navigator.vibrate(8); } catch (er) {}
     });
+    var dd = app.querySelectorAll(".dots i"); if (i > 0 && DIR === "fwd" && dd[i - 1]) dd[i - 1].classList.add("fresh");
+    enter();
+    KEYS = function (e) {
+      var k = e.key.toLowerCase(), pos = "abcd".indexOf(k); if (pos < 0 && /^[1-4]$/.test(k)) pos = +k - 1;
+      var opts = app.querySelectorAll(".opt");
+      if (pos >= 0 && opts[pos]) { opts[pos].click(); }
+      else if ((k === "enter" || k === "arrowright") && S.answers[i] >= 0) { e.preventDefault(); $("next").click(); }
+      else if (k === "arrowleft") { $("prev").click(); }
+      else if (k === "h") { $("hbtn").click(); }
+    };
     $("next").addEventListener("click", function () { if (S.answers[i] < 0) return; if (i === N - 1) send(); else { S.i++; save(); question(); window.scrollTo(0, 0); } });
     $("hbtn").addEventListener("click", function () { var h = $("hint"), open = h.hidden; h.hidden = !open; this.setAttribute("aria-expanded", String(open)); });
     $("prev").addEventListener("click", function () {
+      DIR = "back";
       if (S.i === 0) { startScreen("", { name: S.name, id: S.id }); window.scrollTo(0, 0); return; }
       S.i--; save(); question(); window.scrollTo(0, 0);
     });
@@ -136,6 +198,7 @@
 
   /* ---------- send + result ---------- */
   function send() {
+    KEYS = null;
     app.innerHTML = '<div class="center"><div class="spin"></div><h2>Sending your answers</h2><p class="lead" style="margin:6px auto 0">Please keep this page open.</p></div>';
     var dur = Math.max(1, Math.round((Date.now() - S.t0) / 1000));
     DB.submit({ name: S.name, id: S.id, answers: S.answers, duration: dur }).then(function (r) {
@@ -165,7 +228,14 @@
       '<div class="verdict">' + (score === N ? "Perfect score, " : pass ? "Well done, " : "Keep learning, ") + esc(rec.name.split(" ")[0]) + "</div>" +
       '<div class="who">' + esc(rec.name) + " · ID " + esc(rec.id) + "</div>" +
       '<div class="sent' + (DB.live ? "" : " warn") + '">' + (DB.live ? (fresh ? "Your result was sent to the doctor." : "Your result was already sent to the doctor.") : "Demo mode: saved on this device only.") + "</div></div>" +
-      '<section class="review"><h2>Review your answers</h2>' + rv + "</section>" + Z.madeBy();
+      '<section class="review"><h2>Review your answers</h2>' + rv + "</section>" +
+      (DB.live ? "" : '<button class="btn btn-primary btn-block" id="again" type="button" style="margin-top:18px">Try the quiz again</button>');
+    if ($("again")) $("again").addEventListener("click", function () { DIR = "back"; D = { name: "", id: "" }; S = null; homeScreen(); window.scrollTo(0, 0); });
+    KEYS = null; enter();
+    var ring = app.querySelector(".ring"), num = ring.firstElementChild, tail = "<small>/" + N + "</small>";
+    countUp(ring, pct, 1300, function (v) { ring.style.setProperty("--p", v); });
+    countUp(num, score, 1300, function (v) { num.innerHTML = "<span>" + Math.round(v) + tail + "</span>"; });
+    if (fresh && pass) setTimeout(function () { confetti(score === N ? 220 : 110); if (score === N) setTimeout(function () { confetti(120); }, 600); }, 500);
   }
 
   /* ---------- boot: always start fresh (nothing is remembered in the browser) ---------- */
