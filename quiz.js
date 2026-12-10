@@ -113,27 +113,28 @@
     if (window.innerWidth >= 700) el.focus();   // phones: the keyboard opens when the student taps the field
   }
   function clean(v) { return v.replace(/\s+/g, " ").trim(); }
-  function nameOk(v) { var n = clean(v); return n.toLowerCase() === "admin" || (n.split(" ").length >= 2 && n.length >= 5); }
+  function nameOk(v) { var n = clean(v); return (n.match(/\p{L}/gu) || []).length >= 3; }   // one name is enough: at least 3 letters
+  function isAdmin() { return D.name.toLowerCase() === "admin"; }
+  function idOk(v) { v = v.replace(/\s+/g, ""); return /^\d{6,15}$/.test(v) || (isAdmin() && v.toLowerCase() === "admin"); }   // digits only; letters only for the admin
 
   function nameScreen(msg) {
-    stepShell(1, "What's your name?", "Enter your first and last name, as on the course list.",
-      '<input class="onb-in" aria-label="Full name" id="nm" name="name" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Ahmed Ali Salem" value="' + esc(D.name) + '">', msg, false);
+    stepShell(1, "What's your name?", "One name is enough, at least 3 letters.",
+      '<input class="onb-in" aria-label="Full name" id="nm" name="name" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Ahmed" value="' + esc(D.name) + '">', msg, false);
     wireField($("nm"), "next", nameOk);
     $("back").addEventListener("click", function () { DIR = "back"; if (S && S.order) { question(); } else homeScreen(); window.scrollTo(0, 0); });
     $("f").addEventListener("submit", function (e) {
       e.preventDefault();
       var name = clean($("nm").value);
-      if (!nameOk(name)) { $("err").textContent = "Please enter your full name (at least two names)."; $("nm").focus(); return; }
+      if (!nameOk(name)) { $("err").textContent = "Please enter a name with at least 3 letters."; $("nm").focus(); return; }
       D.name = name; idScreen(); window.scrollTo(0, 0);
     });
   }
 
   function idScreen(msg) {
-    var isAdmin = D.name.toLowerCase() === "admin";
-    stepShell(2, "And your ID number?", "Hello <b>" + esc(D.name.split(" ")[0]) + "</b>! 5 to 15 digits. Check it carefully: this is how the doctor finds your result.",
-      '<input class="onb-in" aria-label="ID number" id="sid" name="sid" type="text" inputmode="' + (isAdmin ? "text" : "numeric") + '" pattern="' + (isAdmin ? ".*" : "[0-9]*") + '" autocomplete="off" maxlength="15" placeholder="e.g. 2210245306" value="' + esc(D.id) + '">', msg, true);
-    if (!isAdmin) $("sid").addEventListener("input", function () { var v = this.value.replace(/\D/g, ""); if (v !== this.value) this.value = v; });
-    wireField($("sid"), "go", function (v) { v = v.replace(/\s+/g, ""); return isAdmin ? v.toLowerCase() === "admin" || /^\d{5,15}$/.test(v) : /^\d{5,15}$/.test(v); });
+    stepShell(2, "And your ID number?", "Hello <b>" + esc(D.name.split(" ")[0]) + "</b>! At least 6 digits. Check it carefully: this is how the doctor finds your result.",
+      '<input class="onb-in" aria-label="ID number" id="sid" name="sid" type="text" inputmode="' + (isAdmin() ? "text" : "numeric") + '" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="15" placeholder="e.g. 2210245306" value="' + esc(D.id) + '">', msg, true);
+    if (!isAdmin()) $("sid").addEventListener("input", function () { var v = this.value.replace(/\D/g, ""); if (v !== this.value) this.value = v; });
+    wireField($("sid"), "go", idOk);
     $("back").addEventListener("click", function () { DIR = "back"; D.id = $("sid").value.replace(/\s+/g, ""); nameScreen(); window.scrollTo(0, 0); });
     $("f").addEventListener("submit", onStart);
   }
@@ -153,7 +154,7 @@
       try { sessionStorage.setItem("mmq-admin", "1"); } catch (er) {}
       location.href = "admin.html"; return;
     }
-    if (!/^\d{5,15}$/.test(id)) { err.textContent = "The ID number must be digits only (5 to 15 digits)."; $("sid").focus(); return; }
+    if (!idOk(id)) { err.textContent = "The ID number must be digits only, at least 6."; $("sid").focus(); return; }
     var btn = $("go"); btn.disabled = true; err.textContent = "";
     DB.exists(id).then(function (yes) {
       if (yes) { btn.disabled = false; err.textContent = "This ID number has already submitted the quiz. Each student can answer once."; return; }
