@@ -58,7 +58,7 @@
     app.className = "wrap wide home";
     app.innerHTML =
       '<div class="home-grid' + (C.showPosters ? "" : " noart") + '"><div class="home-copy">' +
-      '<span class="eyebrow">' + esc(C.course || "") + (C.term ? " · " + esc(C.term) : "") + "</span>" +
+      '<span class="eyebrow">' + esc(C.course || "") + (C.term ? " \u00b7 " + esc(C.term) : "") + "</span>" +
       '<h1 class="hero-q">Recommender Systems <span class="grad">Quiz</span></h1>' +
       '<p class="lead">Let\'s see how much you took in from our project: the data, the models, how we tested them and what we found.</p>' +
       '<div class="stats3"><div><b>' + N + '</b><span>questions</span></div><div><b>~3</b><span>minutes</span></div><div><b>' + (C.passMark || 5) + '/' + N + '</b><span>to pass</span></div></div>' +
@@ -88,9 +88,15 @@
     KEYS = null; enter();
   }
 
+  // On phones the keyboard covers the Continue button: scroll it into view when a field is tapped or the keyboard opens.
+  function revealBtn() { var b = $("go"); if (b && document.activeElement && document.activeElement.tagName === "INPUT") b.scrollIntoView({ block: "end", behavior: "smooth" }); }
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", function () { setTimeout(revealBtn, 60); });
+  function wireField(el, hint) { el.setAttribute("enterkeyhint", hint); el.addEventListener("focus", function () { setTimeout(revealBtn, 300); }); }
+
   function nameScreen(msg) {
     stepShell(1, "What's your name?", "Enter your full name as it appears on the course list.",
       '<div class="field"><label for="nm">Full name</label><input id="nm" name="name" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Ahmed Ali Salem" value="' + esc(D.name) + '"></div>', msg, false);
+    wireField($("nm"), "next");
     $("back").addEventListener("click", function () { DIR = "back"; if (S && S.order) { question(); } else homeScreen(); window.scrollTo(0, 0); });
     $("f").addEventListener("submit", function (e) {
       e.preventDefault();
@@ -104,6 +110,7 @@
     var isAdmin = D.name.toLowerCase() === "admin";
     stepShell(2, "And your ID number?", "Hello <b>" + esc(D.name.split(" ")[0]) + "</b>! Check it carefully: this is how the doctor finds your result.",
       '<div class="field"><label for="sid">ID number</label><input id="sid" name="sid" type="text" inputmode="' + (isAdmin ? "text" : "numeric") + '" pattern="' + (isAdmin ? ".*" : "[0-9]*") + '" autocomplete="off" maxlength="15" placeholder="e.g. 2210245306" value="' + esc(D.id) + '"></div>', msg, true);
+    wireField($("sid"), "go");
     if (!isAdmin) $("sid").addEventListener("input", function () { var v = this.value.replace(/\D/g, ""); if (v !== this.value) this.value = v; });
     $("back").addEventListener("click", function () { DIR = "back"; D.id = $("sid").value.replace(/\s+/g, ""); nameScreen(); window.scrollTo(0, 0); });
     $("f").addEventListener("submit", onStart);
@@ -160,7 +167,7 @@
       '<button class="btn btn-primary" type="button" id="next"' + (picked < 0 ? " disabled" : "") + ">" + (i === N - 1 ? "Finish and send" : "Next") + ' <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>';
     app.querySelector(".opts").addEventListener("click", function (e) {
       var b = e.target.closest(".opt"); if (!b) return;
-      S.answers[i] = +b.dataset.o; save(); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+      S.answers[i] = +b.dataset.o; save(); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); 
       Array.prototype.forEach.call(app.querySelectorAll(".opt"), function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", String(on)); });
       $("next").disabled = false;
       try { if (navigator.vibrate) navigator.vibrate(8); } catch (er) {}
@@ -214,9 +221,9 @@
       '<div class="score"><div class="ring" style="--p:' + pct + '"><div>' + score + '<small>/' + N + "</small></div></div>" +
       '<div class="verdict">' + (score === N ? "Perfect score, " : pass ? "Well done, " : "Keep learning, ") + esc(rec.name.split(" ")[0]) + "</div>" +
       '<div class="who">' + esc(rec.name) + " · ID " + esc(rec.id) + (rec.attempt > 1 ? " · Attempt " + rec.attempt : "") + "</div>" +
-      '<div class="sent' + (DB.live ? "" : " warn") + '">' + (DB.live ? (fresh ? "Your result was sent to the doctor." : "Your result was already sent to the doctor.") : "Demo mode: saved on this device only.") + "</div></div>" +
+      '</div>' +
       '<section class="review"><h2>Review your answers</h2>' + rv + "</section>" +
-      '<button class="btn btn-primary btn-block" id="again" type="button" style="margin-top:18px">Take the quiz again</button><p class="tiny" style="text-align:center">Every attempt is saved for the doctor.</p>';
+      '<button class="btn btn-primary btn-block" id="again" type="button" style="margin-top:18px">Take the quiz again</button>';
     if ($("again")) $("again").addEventListener("click", function () {   // start a new attempt straight away with the same name and ID (new answer order)
       S = { name: rec.name, id: rec.id, order: Q.map(function (qq) { return shuffle(qq.options.map(function (_, i) { return i; })); }), answers: Q.map(function () { return -1; }), i: 0, t0: Date.now() };
       save(); question(); window.scrollTo(0, 0);
