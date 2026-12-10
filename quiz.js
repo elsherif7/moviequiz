@@ -74,17 +74,17 @@
     $("go").addEventListener("click", function () { nameScreen(); window.scrollTo(0, 0); });
   }
 
+  // Same look and behaviour as MovieMatch onboarding: back circle + progress bars, big question,
+  // one tall field, and a Continue button that stays dim until the field is valid.
   function stepShell(n, title, sub, field, msg, last) {
-    app.className = "wrap qpage";
+    app.className = "wrap onbpage";
     app.innerHTML =
-      '<div class="q-top"><span>Step <b>' + n + "</b> of 2</span></div>" +
-      '<div class="dots" aria-hidden="true"><i class="done"></i><i class="' + (n === 2 ? "done" : "on") + '"></i></div>' +
-      '<h1 class="hero-q" style="font-size:clamp(28px,7vw,40px)">' + title + "</h1>" +
-      '<p class="lead">' + sub + "</p>" +
-      '<form class="card" id="f" novalidate>' + field +
-      '<p class="err" id="err" role="alert">' + esc(msg || "") + "</p>" +
-      '</form><div class="q-nav fixed"><button class="btn btn-ghost" type="button" id="back" aria-label="Back">' + BACK + '</button>' +
-      '<button class="btn btn-primary" id="go" type="submit" form="f">' + (last ? "Start the quiz" : "Continue") + " " + ARROW + "</button></div>";
+      '<div class="onb-top"><button class="onb-back" type="button" id="back" aria-label="Back">' + BACK + '</button>' +
+      '<div class="onb-dots" aria-label="Step ' + n + ' of 2"><i class="' + (n === 2 ? "done" : "on") + '"></i><i class="' + (n === 2 ? "on" : "") + '"></i></div></div>' +
+      '<h1 class="onb-q">' + title + "</h1>" +
+      '<p class="onb-s">' + sub + "</p>" +
+      '<form id="f" novalidate>' + field + '<p class="err" id="err" role="alert">' + esc(msg || "") + "</p></form>" +
+      '<button class="btn btn-primary onb-next" id="go" type="submit" form="f" disabled>' + (last ? "Start the quiz" : "Continue") + " " + ARROW + "</button>";
     KEYS = null; enter();
   }
 
@@ -96,27 +96,36 @@
     function sync() { var kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)); document.documentElement.style.setProperty("--kb", kb + "px"); }
     vv.addEventListener("resize", sync); vv.addEventListener("scroll", sync); sync();
   })();
-  function wireField(el, hint) { el.setAttribute("enterkeyhint", hint); }
+  function wireField(el, hint, valid) {
+    function check() { $("go").disabled = !valid(el.value); }
+    el.setAttribute("enterkeyhint", hint);
+    el.addEventListener("input", function () { $("err").textContent = ""; check(); });
+    el.addEventListener("focus", function () { setTimeout(function () { el.scrollIntoView({ block: "center", behavior: "smooth" }); }, 300); });
+    check();
+    if (window.innerWidth >= 700) el.focus();   // phones: the keyboard opens when the student taps the field
+  }
+  function clean(v) { return v.replace(/\s+/g, " ").trim(); }
+  function nameOk(v) { var n = clean(v); return n.toLowerCase() === "admin" || (n.split(" ").length >= 2 && n.length >= 5); }
 
   function nameScreen(msg) {
-    stepShell(1, "What's your name?", "Enter your full name as it appears on the course list.",
-      '<div class="field"><label for="nm">Full name</label><input id="nm" name="name" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Ahmed Ali Salem" value="' + esc(D.name) + '"></div>', msg, false);
-    wireField($("nm"), "next");
+    stepShell(1, "What's your name?", "Enter your first and last name, as on the course list.",
+      '<input class="onb-in" aria-label="Full name" id="nm" name="name" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Ahmed Ali Salem" value="' + esc(D.name) + '">', msg, false);
+    wireField($("nm"), "next", nameOk);
     $("back").addEventListener("click", function () { DIR = "back"; if (S && S.order) { question(); } else homeScreen(); window.scrollTo(0, 0); });
     $("f").addEventListener("submit", function (e) {
       e.preventDefault();
-      var name = $("nm").value.replace(/\s+/g, " ").trim();
-      if (name.toLowerCase() !== "admin" && (name.split(" ").length < 2 || name.length < 5)) { $("err").textContent = "Please enter your full name (at least two names)."; $("nm").focus(); return; }
+      var name = clean($("nm").value);
+      if (!nameOk(name)) { $("err").textContent = "Please enter your full name (at least two names)."; $("nm").focus(); return; }
       D.name = name; idScreen(); window.scrollTo(0, 0);
     });
   }
 
   function idScreen(msg) {
     var isAdmin = D.name.toLowerCase() === "admin";
-    stepShell(2, "And your ID number?", "Hello <b>" + esc(D.name.split(" ")[0]) + "</b>! Check it carefully: this is how the doctor finds your result.",
-      '<div class="field"><label for="sid">ID number</label><input id="sid" name="sid" type="text" inputmode="' + (isAdmin ? "text" : "numeric") + '" pattern="' + (isAdmin ? ".*" : "[0-9]*") + '" autocomplete="off" maxlength="15" placeholder="e.g. 2210245306" value="' + esc(D.id) + '"></div>', msg, true);
-    wireField($("sid"), "go");
+    stepShell(2, "And your ID number?", "Hello <b>" + esc(D.name.split(" ")[0]) + "</b>! 5 to 15 digits. Check it carefully: this is how the doctor finds your result.",
+      '<input class="onb-in" aria-label="ID number" id="sid" name="sid" type="text" inputmode="' + (isAdmin ? "text" : "numeric") + '" pattern="' + (isAdmin ? ".*" : "[0-9]*") + '" autocomplete="off" maxlength="15" placeholder="e.g. 2210245306" value="' + esc(D.id) + '">', msg, true);
     if (!isAdmin) $("sid").addEventListener("input", function () { var v = this.value.replace(/\D/g, ""); if (v !== this.value) this.value = v; });
+    wireField($("sid"), "go", function (v) { v = v.replace(/\s+/g, ""); return isAdmin ? v.toLowerCase() === "admin" || /^\d{5,15}$/.test(v) : /^\d{5,15}$/.test(v); });
     $("back").addEventListener("click", function () { DIR = "back"; D.id = $("sid").value.replace(/\s+/g, ""); nameScreen(); window.scrollTo(0, 0); });
     $("f").addEventListener("submit", onStart);
   }
