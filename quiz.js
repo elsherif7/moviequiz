@@ -43,7 +43,7 @@
   function load() {
     try {
       var s = JSON.parse(sessionStorage.getItem(SKEY) || "null");
-      if (s && s.name && s.id && s.order && s.order.length === N && s.answers && s.answers.length === N) return s;
+      if (s && s.name && s.order && s.order.length === N && s.answers && s.answers.length === N) return s;
     } catch (e) {}
     return null;
   }
@@ -52,7 +52,7 @@
   /* ---------- start: home -> name -> ID -> quiz ---------- */
   var ARROW = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   var BACK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-  var D = { name: "", id: "" };   // details typed so far
+  var D = { name: "" };   // details typed so far
 
   function homeScreen() {
     app.className = "wrap wide home";
@@ -76,15 +76,14 @@
 
   // Same look and behaviour as MovieMatch onboarding: back circle + progress bars, big question,
   // one tall field, and a Continue button that stays dim until the field is valid.
-  function stepShell(n, title, sub, field, msg, last) {
+  function stepShell(title, sub, field, msg) {
     app.className = "wrap onbpage";
     app.innerHTML =
-      '<div class="onb-top"><button class="onb-back" type="button" id="back" aria-label="Back">' + BACK + '</button>' +
-      '<div class="onb-dots" aria-label="Step ' + n + ' of 2"><i class="' + (n === 2 ? "done" : "on") + '"></i><i class="' + (n === 2 ? "on" : "") + '"></i></div></div>' +
+      '<div class="onb-top"><button class="onb-back" type="button" id="back" aria-label="Back">' + BACK + '</button></div>' +
       '<h1 class="onb-q">' + title + "</h1>" +
       '<p class="onb-s">' + sub + "</p>" +
       '<form id="f" novalidate>' + field + '<p class="err" id="err" role="alert">' + esc(msg || "") + "</p></form>" +
-      '<button class="btn btn-primary onb-next" id="go" type="submit" form="f" disabled>' + (last ? "Start the quiz" : "Continue") + " " + ARROW + "</button>";
+      '<button class="btn btn-primary onb-next" id="go" type="submit" form="f" disabled>' + "Start the quiz " + ARROW + "</button>";
     KEYS = null; enter();
   }
 
@@ -114,57 +113,29 @@
   }
   function clean(v) { return v.replace(/\s+/g, " ").trim(); }
   function nameOk(v) { var n = clean(v); return (n.match(/\p{L}/gu) || []).length >= 3; }   // one name is enough: at least 3 letters
-  function isAdmin() { return D.name.toLowerCase() === "admin"; }
-  function idOk(v) { v = v.replace(/\s+/g, ""); return /^\d{6,15}$/.test(v) || (isAdmin() && v.toLowerCase() === "admin"); }   // digits only; letters only for the admin
 
   function nameScreen(msg) {
-    stepShell(1, "What's your name?", "One name is enough, at least 3 letters.",
-      '<input class="onb-in" aria-label="Full name" id="nm" name="name" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Ahmed" value="' + esc(D.name) + '">', msg, false);
-    wireField($("nm"), "next", nameOk);
+    stepShell("What's your name?", "One name is enough, at least 3 letters.",
+      '<input class="onb-in" aria-label="Your name" id="nm" name="name" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Ahmed" value="' + esc(D.name) + '">', msg);
+    wireField($("nm"), "go", nameOk);
     $("back").addEventListener("click", function () { DIR = "back"; if (S && S.order) { question(); } else homeScreen(); window.scrollTo(0, 0); });
-    $("f").addEventListener("submit", function (e) {
-      e.preventDefault();
-      var name = clean($("nm").value);
-      if (!nameOk(name)) { $("err").textContent = "Please enter a name with at least 3 letters."; $("nm").focus(); return; }
-      D.name = name; idScreen(); window.scrollTo(0, 0);
-    });
-  }
-
-  function idScreen(msg) {
-    stepShell(2, "And your ID number?", "Hello <b>" + esc(D.name.split(" ")[0]) + "</b>! At least 6 digits. Check it carefully: this is how the doctor finds your result.",
-      '<input class="onb-in" aria-label="ID number" id="sid" name="sid" type="text" inputmode="' + (isAdmin() ? "text" : "numeric") + '" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="15" placeholder="e.g. 2210245306" value="' + esc(D.id) + '">', msg, true);
-    if (!isAdmin()) $("sid").addEventListener("input", function () { var v = this.value.replace(/\D/g, ""); if (v !== this.value) this.value = v; });
-    wireField($("sid"), "go", idOk);
-    $("back").addEventListener("click", function () { DIR = "back"; D.id = $("sid").value.replace(/\s+/g, ""); nameScreen(); window.scrollTo(0, 0); });
     $("f").addEventListener("submit", onStart);
-  }
-
-  function startScreen(msg, pre) {   // kept for callers: jump to the name step with details prefilled
-    if (pre) { D.name = pre.name || ""; D.id = pre.id || ""; }
-    nameScreen(msg);
   }
 
   function onStart(e) {
     e.preventDefault();
-    var name = D.name, id = $("sid").value.replace(/\s+/g, "");
-    D.id = id;
-    var err = $("err");
-    // secret doctor entrance: name "admin" + ID "admin" opens the results page
-    if (name.toLowerCase() === "admin" && id.toLowerCase() === "admin") {
+    var name = clean($("nm").value);
+    if (!nameOk(name)) { $("err").textContent = "Please enter a name with at least 3 letters."; $("nm").focus(); return; }
+    D.name = name;
+    if (name.toLowerCase() === "admin") {   // the name "admin" opens the doctor page (live mode still asks for the password)
       try { sessionStorage.setItem("mmq-admin", "1"); } catch (er) {}
       location.href = "admin.html"; return;
     }
-    if (!idOk(id)) { err.textContent = "The ID number must be digits only, at least 6."; $("sid").focus(); return; }
-    var btn = $("go"); btn.disabled = true; err.textContent = "";
-    DB.exists(id).then(function (yes) {
-      if (yes) { btn.disabled = false; err.textContent = "This ID number has already submitted the quiz. Each student can answer once."; return; }
-      if (S && S.order) { S.name = name; S.id = id; S.i = 0; save(); question(); window.scrollTo(0, 0); return; }
-      S = { name: name, id: id, order: Q.map(function (q) { return shuffle(q.options.map(function (_, i) { return i; })); }), answers: Q.map(function () { return -1; }), i: 0, t0: Date.now() };
-      save(); question(); window.scrollTo(0, 0);
-    }).catch(function () { btn.disabled = false; err.textContent = "Could not reach the server. Check your internet connection and try again."; });
+    if (S && S.order) { S.name = name; S.i = 0; }
+    else S = { name: name, order: Q.map(function (q) { return shuffle(q.options.map(function (_, i) { return i; })); }), answers: Q.map(function () { return -1; }), i: 0, t0: Date.now() };
+    save(); question(); window.scrollTo(0, 0);
   }
 
-  /* ---------- questions ---------- */
   function hello(i) {
     var n = esc(S.name.split(" ")[0]);
     if (i === 0) return "Hello <b>" + n + "</b>! Good luck. We hope you get 10/10.";
@@ -186,7 +157,7 @@
       S.order[i].map(function (oi, pos) {
         return '<button class="opt' + (picked === oi ? " on" : "") + '" type="button" role="radio" aria-checked="' + (picked === oi) + '" data-o="' + oi + '"><span class="l">' + L[pos] + "</span><span>" + esc(q.options[oi]) + "</span></button>";
       }).join("") + "</div>" +
-      '<div class="q-nav fixed"><button class="btn btn-ghost" type="button" id="prev" aria-label="' + (i > 0 ? "Previous question" : "Edit my name and ID") + '"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' + (i === 0 ? " Edit details" : "") + '</button>' +
+      '<div class="q-nav fixed"><button class="btn btn-ghost" type="button" id="prev" aria-label="' + (i > 0 ? "Previous question" : "Edit my name") + '"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' + (i === 0 ? " Edit name" : "") + '</button>' +
       '<button class="btn btn-primary" type="button" id="next"' + (picked < 0 ? " disabled" : "") + ">" + (i === N - 1 ? "Finish and send" : "Next") + ' <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>';
     app.querySelector(".opts").addEventListener("click", function (e) {
       var b = e.target.closest(".opt"); if (!b) return;
@@ -209,7 +180,7 @@
     $("hbtn").addEventListener("click", function () { var h = $("hint"), open = h.hidden; h.hidden = !open; this.setAttribute("aria-expanded", String(open)); });
     $("prev").addEventListener("click", function () {
       DIR = "back";
-      if (S.i === 0) { startScreen("", { name: S.name, id: S.id }); window.scrollTo(0, 0); return; }
+      if (S.i === 0) { D.name = S.name; nameScreen(); window.scrollTo(0, 0); return; }
       S.i--; save(); question(); window.scrollTo(0, 0);
     });
   }
@@ -219,9 +190,9 @@
     KEYS = null;
     app.innerHTML = '<div class="center"><div class="spin"></div><h2>Sending your answers</h2><p class="lead" style="margin:6px auto 0">Please keep this page open.</p></div>';
     var dur = Math.max(1, Math.round((Date.now() - S.t0) / 1000));
-    DB.submit({ name: S.name, id: S.id, answers: S.answers, duration: dur }).then(function (r) {
+    DB.submit({ name: S.name, answers: S.answers, duration: dur }).then(function (r) {
       var score = r && typeof r.score === "number" ? r.score : Z.scoreOf(S.answers);
-      var rec = { name: S.name, id: S.id, answers: S.answers, score: score, order: S.order, attempt: r && r.attempt, at: Date.now() };
+      var rec = { name: S.name, answers: S.answers, score: score, order: S.order, at: Date.now() };
       try { sessionStorage.removeItem(SKEY); } catch (e) {}
       S = null; result(rec, true);
     }).catch(function (e) {
@@ -243,13 +214,12 @@
     app.innerHTML =
       '<div class="score"><div class="ring" style="--p:' + pct + '"><div>' + score + '<small>/' + N + "</small></div></div>" +
       '<div class="verdict">' + (score === N ? "Perfect score, " : pass ? "Well done, " : "Keep learning, ") + esc(rec.name.split(" ")[0]) + "</div>" +
-      '<div class="who">' + esc(rec.name) + " · ID " + esc(rec.id) + (rec.attempt > 1 ? " · Attempt " + rec.attempt : "") + "</div>" +
+      '<div class="who">' + esc(rec.name) + "</div>" +
       '</div>' +
       '<section class="review"><h2>Review your answers</h2>' + rv + "</section>" +
       '<button class="btn btn-primary btn-block" id="again" type="button" style="margin-top:18px">Take the quiz again</button>';
-    if ($("again")) $("again").addEventListener("click", function () {   // start a new attempt straight away with the same name and ID (new answer order)
-      S = { name: rec.name, id: rec.id, order: Q.map(function (qq) { return shuffle(qq.options.map(function (_, i) { return i; })); }), answers: Q.map(function () { return -1; }), i: 0, t0: Date.now() };
-      save(); question(); window.scrollTo(0, 0);
+    if ($("again")) $("again").addEventListener("click", function () {   // back to the home page; the next person types their name
+      S = null; D.name = ""; DIR = "back"; homeScreen(); window.scrollTo(0, 0);
     });
     KEYS = null; enter();
     var ring = app.querySelector(".ring"), num = ring.firstElementChild, tail = "<small>/" + N + "</small>";

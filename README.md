@@ -1,6 +1,6 @@
 # MovieMatch Quiz
 
-A 10-question quiz site in the MovieMatch style. The student enters full name + ID number, answers 10 questions, and sees the score and an answer review. The result is saved in a database, and the doctor opens `admin.html` to see every student.
+A 10-question quiz site in the MovieMatch style. The student enters their name, answers 10 questions, and sees the score and an answer review. The result is saved in a database, and the doctor opens `admin.html` to see every student.
 
 Files: `index.html` (students) · `admin.html` (doctor) · `questions.js` (the 10 questions) · `config.js` (settings) · `supabase_setup.sql` (database).
 
@@ -19,7 +19,7 @@ GitHub Pages cannot store data by itself, so the results go to a free **Supabase
    supabaseUrl: "https://xxxx.supabase.co",
    supabaseKey: "eyJ...",
    ```
-   The anon key is safe to publish. Nobody can read or write the table directly. The only things the public can do are: check an ID, submit once per ID, and the score is calculated on the server with a secret answer key.
+   The anon key is safe to publish. Nobody can read or write the table directly. The only things the public can do are: submit a result (the score is calculated on the server).
 
 ## 2. Put it on GitHub Pages
 
@@ -32,11 +32,11 @@ GitHub Pages cannot store data by itself, so the results go to a free **Supabase
 
 ## 3. Before the presentation
 
-Open the students' link, take the quiz yourself with a fake ID, then open `admin.html` and check that you appear. (To remove test rows: Supabase > Table Editor > `quiz_results` > delete the row.)
+Open the students' link, take the quiz yourself with a test name, then open `admin.html` and check that you appear. (To remove test rows: Supabase > Table Editor > `quiz_results` > delete the row.)
 
 ## After the quiz
 
-`admin.html` shows each student's name, ID, score, which questions were right (green) or wrong (red), time and date. You can search, sort, **Download CSV** (opens in Excel) or **Print**.
+`admin.html` shows each student's name, score, which questions were right (green) or wrong (red), time and date. You can search, sort, **Download CSV** (opens in Excel) or **Print**.
 
 ## Changing questions
 
