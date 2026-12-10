@@ -285,3 +285,37 @@ tbody tr:nth-child(2) { animation-delay: .04s; } tbody tr:nth-child(3) { animati
 
 .chips { position: relative; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .chips .chip { position: static; }
+
+
+/* ===== cinema visual (replaces the grid) ===== */
+.home-art.cinema { padding: 0; display: flex; flex-direction: column; }
+.strip { height: 26px; background: #05060d; background-image: radial-gradient(circle at 50% 50%, var(--ink) 0 5px, transparent 6px); background-size: 28px 100%; background-repeat: repeat-x; animation: reel 6s linear infinite; }
+@keyframes reel { to { background-position: -28px 0; } }
+.rec { text-align: center; font-size: 12.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); margin: 20px 0 6px; position: relative; }
+.deck { position: relative; height: 330px; margin: 0 auto; width: 100%; max-width: 360px; }
+.mcard { position: absolute; left: 50%; top: 10px; width: 196px; margin-left: -98px; height: 276px; border-radius: 18px; background: var(--panel); border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 16px 40px rgba(0, 0, 0, .5); overflow: hidden; animation: cycle 9s cubic-bezier(.5, 0, .2, 1) infinite; }
+.mcard.m2 { animation-delay: -3s; } .mcard.m3 { animation-delay: -6s; }
+@keyframes cycle {
+  0%, 27%   { transform: translate(0, 0) rotate(-2deg) scale(1); z-index: 3; opacity: 1; }
+  33%, 60%  { transform: translate(58px, -6px) rotate(7deg) scale(.92); z-index: 2; opacity: .85; }
+  66%, 94%  { transform: translate(-58px, -6px) rotate(-9deg) scale(.85); z-index: 1; opacity: .6; }
+  100%      { transform: translate(0, 0) rotate(-2deg) scale(1); z-index: 3; opacity: 1; }
+}
+.poster { position: relative; height: 205px; display: grid; place-items: center; }
+.m1 .poster { background: linear-gradient(150deg, #ffd666, #ff6f7d); }
+.m2 .poster { background: linear-gradient(150deg, #7aa2ff, #7b4dff); }
+.m3 .poster { background: linear-gradient(150deg, #4cd3a0, #1b8a8f); }
+.poster svg { width: 84px; height: 84px; fill: none; stroke: rgba(12, 13, 26, .85); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; animation: floaty 3.4s ease-in-out infinite; }
+.gtag { position: absolute; left: 10px; top: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(12, 13, 26, .75); color: #fff; font-size: 11.5px; font-weight: 800; }
+.minfo { padding: 12px 14px; display: grid; gap: 4px; }
+.stars { color: var(--gold); font-size: 15px; letter-spacing: 2px; }
+.minfo b { font-size: 14px; color: var(--green); }
+@media (max-width: 899px) { .deck { height: 310px; } }
+
+.poster { height: 190px; overflow: hidden; }
+.poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.gtag { z-index: 2; }
+.minfo { padding: 10px 14px; gap: 3px; }
+.mt { font-size: 14.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt small { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+.tmdbc { text-align: center; font-size: 11px; color: var(--muted); margin: -4px 0 10px; }

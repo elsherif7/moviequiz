@@ -56,30 +56,22 @@
 
   function homeScreen() {
     app.className = "wrap wide home";
-    var cells = "", K = 0;
-    for (var i = 0; i < 48; i++) {
-      var r = Math.random(), cls = "cell";
-      if (r < 0.11) { cls += " k"; K++; } else if (r < 0.22) cls += " p";
-      cells += '<i class="' + cls + '" style="--d:' + (Math.random() * 4).toFixed(2) + 's"></i>';
-    }
-    var topics = ["Sparsity", "Baselines", "Item KNN", "Matrix factorization", "Cross-validation", "RMSE vs MAE", "Precision@10", "Regularization", "Cold start"];
     app.innerHTML =
       '<div class="home-grid"><div class="home-copy">' +
-      '<span class="eyebrow"><i class="live"></i>' + esc(C.course || "") + (C.term ? " · " + esc(C.term) : "") + "</span>" +
+      '<span class="eyebrow">' + esc(C.course || "") + (C.term ? " · " + esc(C.term) : "") + "</span>" +
       '<h1 class="hero-q">Recommender Systems <span class="grad">Quiz</span></h1>' +
       '<p class="lead">Let\'s see how much you took in from our project: the data, the models, how we tested them and what we found.</p>' +
       '<div class="stats3"><div><b>' + N + '</b><span>questions</span></div><div><b>~3</b><span>minutes</span></div><div><b>' + (C.passMark || 5) + '/' + N + '</b><span>to pass</span></div></div>' +
       '<button class="btn btn-primary btn-block big" id="go" type="button">Start the quiz ' + ARROW + "</button>" +
       '<p class="tiny">One attempt per student · Your result goes straight to the doctor</p>' +
       "</div>" +
-      '<div class="home-art" aria-hidden="true"><div class="chips"><span class="chip c1">\u2605 4.5</span><span class="chip c2">Match 92%</span><span class="chip c3">RMSE 0.9192</span></div><div class="matrix">' + cells + "</div>" +
-      '<div class="legend"><span><i class="cell k"></i>a rating we know</span><span><i class="cell p"></i>a prediction</span><span><i class="cell"></i>empty (most of them)</span></div>' +
-      '</div></div>' +
-      '<section class="topics"><h2>What you\'ll be tested on</h2><div class="tchips">' +
-      topics.map(function (t, i) { return '<span style="--i:' + i + '">' + esc(t) + "</span>"; }).join("") + "</div></section>" +
-      (DB.live ? "" : '<p class="banner">Demo mode: the database is not connected yet, so results are only kept in this browser. See README step 1.</p>') +
+      '<div class="home-art cinema" aria-hidden="true"><div class="strip"></div><p class="rec">Recommended for you</p><div class="deck"><div class="mcard m1"><div class="poster"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16v10a1 1 0 01-1 1H5a1 1 0 01-1-1V9zM4 9l2-5 4 1-2 5M10 5l4 1-2 5M14 6l4 1-2 4"/></svg><img src="images/ml-127.jpg" alt="" decoding="async"><span class="gtag">Drama</span></div><div class="minfo"><span class="mt">The Godfather <small>1972</small></span><span class="stars">\u2605\u2605\u2605\u2605\u2605</span><b>Match 97%</b></div></div><div class="mcard m2"><div class="poster"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14.500c1 1.600 2.400 2.400 4 2.400s3-.8 4-2.400M9 9.500h.01M15 9.500h.01"/></svg><img src="images/ml-1.jpg" alt="" decoding="async"><span class="gtag">Animation</span></div><div class="minfo"><span class="mt">Toy Story <small>1995</small></span><span class="stars">\u2605\u2605\u2605\u2605\u2606</span><b>Match 92%</b></div></div><div class="mcard m3"><div class="poster"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 2 5 5 5 9l-2 3H9l-2-3c0-4 2-7 5-9zM9 15l-2 4 3-1M15 15l2 4-3-1"/><circle cx="12" cy="10" r="1.6"/></svg><img src="images/ml-64.jpg" alt="" decoding="async"><span class="gtag">Drama</span></div><div class="minfo"><span class="mt">The Shawshank Redemption <small>1994</small></span><span class="stars">\u2605\u2605\u2605\u2605\u2605</span><b>Match 89%</b></div></div></div><p class="tmdbc" hidden>Poster images: TMDB</p><div class="strip"></div></div></div>' +
       Z.madeBy();
     KEYS = function (e) { if (e.key === "Enter") { e.preventDefault(); $("go").click(); } };
+    Array.prototype.forEach.call(app.querySelectorAll(".poster img"), function (im) {   // real posters if the files are there, illustrated card if not
+      im.addEventListener("load", function () { var t = app.querySelector(".tmdbc"); if (t) t.hidden = false; });
+      im.addEventListener("error", function () { im.remove(); });
+    });
     enter();
     $("go").addEventListener("click", function () { nameScreen(); window.scrollTo(0, 0); });
   }
@@ -101,7 +93,6 @@
   function nameScreen(msg) {
     stepShell(1, "What's your name?", "Enter your full name as it appears on the course list.",
       '<div class="field"><label for="nm">Full name</label><input id="nm" name="name" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Ahmed Ali Salem" value="' + esc(D.name) + '"></div>', msg, false);
-    $("nm").focus();
     $("back").addEventListener("click", function () { DIR = "back"; if (S && S.order) { question(); } else homeScreen(); window.scrollTo(0, 0); });
     $("f").addEventListener("submit", function (e) {
       e.preventDefault();
@@ -115,7 +106,6 @@
     var isAdmin = D.name.toLowerCase() === "admin";
     stepShell(2, "And your ID number?", "Hello <b>" + esc(D.name.split(" ")[0]) + "</b>! Check it carefully: this is how the doctor finds your result.",
       '<div class="field"><label for="sid">ID number</label><input id="sid" name="sid" type="text" inputmode="' + (isAdmin ? "text" : "numeric") + '" pattern="' + (isAdmin ? ".*" : "[0-9]*") + '" autocomplete="off" maxlength="15" placeholder="e.g. 2210245306" value="' + esc(D.id) + '"></div>', msg, true);
-    $("sid").focus();
     if (!isAdmin) $("sid").addEventListener("input", function () { var v = this.value.replace(/\D/g, ""); if (v !== this.value) this.value = v; });
     $("back").addEventListener("click", function () { DIR = "back"; D.id = $("sid").value.replace(/\s+/g, ""); nameScreen(); window.scrollTo(0, 0); });
     $("f").addEventListener("submit", onStart);
