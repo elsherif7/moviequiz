@@ -36,7 +36,7 @@ Open the students' link, take the quiz yourself with a test name, then open `adm
 
 ## After the quiz
 
-`admin.html` shows each student's name, score, which questions were right (green) or wrong (red), time and date. You can search, sort, **Download CSV** (opens in Excel) or **Print**.
+`admin.html` shows each student's name, score, which questions were right (green) or wrong (red), time and date. You can search, sort and **Download CSV** (opens in Excel).
 
 ## Changing questions
 

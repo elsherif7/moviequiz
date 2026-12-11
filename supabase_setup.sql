@@ -56,7 +56,7 @@ returns int language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
   if p_pass is distinct from 'admin' then raise exception 'bad password'; end if;
-  delete from public.quiz_results;
+  delete from public.quiz_results where true;
   get diagnostics n = row_count;
   return n;
 end $$;

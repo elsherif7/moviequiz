@@ -1,4 +1,4 @@
-/* Doctor page: password -> table of every student's result (search, sort, CSV, print). */
+/* Doctor page: password -> table of every student's result (search, sort, CSV). */
 (function () {
   "use strict";
   var Z = window.QZ, C = Z.C, esc = Z.esc, $ = Z.$, DB = Z.DB, Q = window.QUIZ_QUESTIONS, N = Q.length;
@@ -40,13 +40,12 @@
     var passed = rows.filter(function (r) { return r.score >= pm; }).length;
     app.innerHTML = '<h1 class="hero-q" style="font-size:clamp(28px,7vw,40px)">Students\' results</h1><p class="lead">' + esc(C.title || "") + (DB.live ? "" : " (demo data from this browser)") + "</p>" +
       '<div class="stats"><div class="stat"><b>' + n + "</b><span>Quizzes taken</span></div><div class=\"stat\"><b>" + (n ? avg.toFixed(1) : "0") + "/" + N + "</b><span>Average score</span></div><div class=\"stat\"><b>" + passed + "</b><span>Passed (" + pm + "+ of " + N + ")</span></div></div>" +
-      '<div class="tools"><input id="q" type="search" placeholder="Search by name" value="' + esc(term) + '"><button class="btn btn-ghost" id="csv" type="button">Download CSV</button><button class="btn btn-ghost" id="print" type="button">Print</button><button class="btn btn-ghost" id="refresh" type="button">Refresh</button><button class="btn btn-ghost" id="exit" type="button">Log out</button><button class="btn btn-danger" id="reset" type="button">Reset everything</button></div>' +
+      '<div class="tools"><input id="q" type="search" placeholder="Search by name" value="' + esc(term) + '"><button class="btn btn-ghost" id="csv" type="button">Download CSV</button><button class="btn btn-ghost" id="refresh" type="button">Refresh</button><button class="btn btn-ghost" id="exit" type="button">Log out</button><button class="btn btn-danger" id="reset" type="button">Reset everything</button></div>' +
       '<div class="tbl-wrap"><table><thead><tr><th>#</th><th data-k="full_name">Name</th><th data-k="score">Score</th><th>Answers</th><th data-k="duration_sec">Time</th><th data-k="submitted_at">Submitted</th></tr></thead><tbody id="tb"></tbody></table></div>';
     body();
     $("q").addEventListener("input", function (e) { term = e.target.value; body(); });
     $("csv").addEventListener("click", csv);
     $("reset").addEventListener("click", askReset);
-    $("print").addEventListener("click", function () { window.print(); });
     $("exit").addEventListener("click", function () { try { sessionStorage.removeItem("mmq-admin"); sessionStorage.removeItem("mmq-pass"); } catch (e) {} location.href = "index.html"; });
     $("refresh").addEventListener("click", function () { fetchRows(); Z.toast("Refreshed"); });
     app.querySelector("thead").addEventListener("click", function (e) { var th = e.target.closest("th[data-k]"); if (!th) return; var k = th.dataset.k; sortDir = sortKey === k ? -sortDir : (k === "full_name" ? 1 : -1); sortKey = k; body(); });
