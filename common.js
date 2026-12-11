@@ -14,7 +14,11 @@
     return h;
   }
   function rpc(fn, body) {
+    // give up after 12 seconds, so a slow or dead connection never leaves anyone waiting forever
+    var stop = window.AbortController ? new AbortController() : null;
+    if (stop) setTimeout(function () { stop.abort(); }, 12000);
     return fetch(C.supabaseUrl.replace(/\/+$/, "") + "/rest/v1/rpc/" + fn, {
+      signal: stop ? stop.signal : undefined,
       method: "POST",
       headers: auth(),
       body: JSON.stringify(body)

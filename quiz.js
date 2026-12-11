@@ -186,18 +186,31 @@
   }
 
   /* ---------- send + result ---------- */
+  // resolves only when the database really confirms the save
+  function save_(rec) {
+    return Promise.resolve().then(function () {
+      return DB.submit({ name: rec.name, answers: rec.answers, duration: rec.duration });
+    }).then(function (r) {
+      if (!r || r.status !== "ok") throw new Error("The database did not confirm the save.");
+      return r;
+    });
+  }
+
   function send() {
     KEYS = null;
     app.innerHTML = '<div class="center"><div class="spin"></div><h2>Sending your answers</h2><p class="lead" style="margin:6px auto 0">Please keep this page open.</p></div>';
-    var dur = Math.max(1, Math.round((Date.now() - S.t0) / 1000));
-    DB.submit({ name: S.name, answers: S.answers, duration: dur }).then(function (r) {
-      var score = r && typeof r.score === "number" ? r.score : Z.scoreOf(S.answers);
-      var rec = { name: S.name, answers: S.answers, score: score, order: S.order, at: Date.now() };
+    var rec = { name: S.name, answers: S.answers, order: S.order, duration: Math.max(1, Math.round((Date.now() - S.t0) / 1000)), at: Date.now() };
+    function show() {
       try { sessionStorage.removeItem(SKEY); } catch (e) {}
       S = null; result(rec, true);
-    }).catch(function (e) {
-      app.innerHTML = '<div class="center"><h2>We could not send your answers</h2><p class="lead" style="margin:8px auto 18px">Your answers are still here. Check your connection and try again.</p><button class="btn btn-primary" id="retry" type="button">Try again</button><p class="err" style="margin-top:14px">' + esc(e && e.message || "") + "</p></div>";
-      $("retry").addEventListener("click", send);
+    }
+    save_(rec).then(function (r) {
+      rec.score = typeof r.score === "number" ? r.score : Z.scoreOf(rec.answers);
+      show();
+    }, function (e) {
+      rec.score = Z.scoreOf(rec.answers);          // fallback: mark the quiz in the browser, never leave the student stuck
+      rec.error = (e && e.name === "AbortError") ? "The connection took too long." : (e && e.message) || "";
+      show();
     });
   }
 
@@ -210,17 +223,40 @@
         (ok ? "" : '<p>Correct answer: <b class="good">' + esc(q.options[q.answer]) + "</b></p>") +
         "<p>" + esc(q.why) + "</p></div>";
     });
+    // only when saving failed: explain, offer another save, and give a way out
+    var warn = rec.error === undefined ? "" :
+      '<div class="banner" id="warn" role="alert"><b>Your result was not saved.</b> The database connection is not working. Take a screenshot of your score and show it to your doctor.' +
+      '<br><small>' + esc(rec.error) + '</small>' +
+      '<button class="btn btn-primary btn-block" id="resave" type="button" style="margin-top:12px">Try saving again</button>' + '</div>';
     app.className = "wrap";
-    app.innerHTML =
+    app.innerHTML = warn +
       '<div class="score"><div class="ring" style="--p:' + pct + '"><div>' + score + '<small>/' + N + "</small></div></div>" +
       '<div class="verdict">' + (score === N ? "Perfect score, " : pass ? "Well done, " : "Keep learning, ") + esc(rec.name.split(" ")[0]) + "</div>" +
       '<div class="who">' + esc(rec.name) + "</div>" +
       '</div>' +
-      '<section class="review"><h2>Review your answers</h2>' + rv + "</section>" +
-      '<button class="btn btn-primary btn-block" id="again" type="button" style="margin-top:18px">Take the quiz again</button>';
-    if ($("again")) $("again").addEventListener("click", function () {   // back to the home page; the next person types their name
-      S = null; D.name = ""; DIR = "back"; homeScreen(); window.scrollTo(0, 0);
+      '<button class="btn btn-primary btn-block" id="again" type="button" style="margin-top:14px">Take the quiz again</button>' +
+      '<button class="btn btn-ghost btn-block" id="exit" type="button" style="margin-top:8px">Exit</button>' +
+      '<section class="review"><h2>Review your answers</h2>' + rv + "</section>";
+    function goHome() { S = null; D.name = ""; DIR = "back"; homeScreen(); window.scrollTo(0, 0); }   // the next person types their name
+    $("again").addEventListener("click", goHome);
+    $("exit").addEventListener("click", function () {
+      // browsers rarely let a page close its own tab, so show a goodbye screen if it stays open
+      var unsaved = !!(warn && $("resave"));
+      S = null; D.name = "";
+      app.className = "wrap";
+      app.innerHTML = '<div class="center"><h2>Thank you, ' + esc(rec.name.split(" ")[0]) + '</h2><p class="lead" style="margin:8px auto 18px">' +
+        (unsaved ? "Your result was not saved. " : "") + 'You can close this page now.</p><button class="btn btn-ghost" id="home" type="button">Back to home</button></div>';
+      $("home").addEventListener("click", goHome);
+      window.scrollTo(0, 0); window.close();
     });
+    if (warn) {
+      var box = $("warn"), btn = $("resave");
+      btn.addEventListener("click", function () {
+        btn.disabled = true; btn.textContent = "Saving…";
+        save_(rec).then(function () { box.innerHTML = "<b>Saved.</b> Your result is now in the database."; },
+          function () { btn.disabled = false; btn.textContent = "Still not working. Try again"; });
+      });
+    }
     KEYS = null; enter();
     var ring = app.querySelector(".ring"), num = ring.firstElementChild, tail = "<small>/" + N + "</small>";
     countUp(ring, pct, 1300, function (v) { ring.style.setProperty("--p", v); });
