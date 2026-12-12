@@ -1,125 +1,125 @@
 /* The 10 quiz questions. `answer` is the index (0-3) of the correct option.
-   The page shuffles the options for every student. After editing, regenerate the database answer key:
+   The options appear in this order for every student. After editing, regenerate the database answer key:
        node make-sql.js            (see README) */
 window.QUIZ_QUESTIONS = [
   {
-    q: "The MovieLens 100K data is about 94% sparse (93.70%). What does that mean?",
+    q: "What does a recommender system do?",
     options: [
-      "Most user-movie pairs have no rating at all",
-      "94% of the ratings are 4 or 5 stars",
-      "94% of the movies are missing a title",
-      "94% of the users gave the same rating"
-    ],
-    answer: 0,
-    why: "Only 100,000 of the roughly 1.6 million possible user-movie cells are filled. This sparsity is what makes recommending hard.",
-    hint: "Think about the big user x movie table and how many of its cells are empty."
-  },
-  {
-    q: "Which model was our baseline?",
-    options: [
-      "Matrix factorization trained with ALS",
-      "Content-based filtering: ridge regression on each user's ratings of movie genres",
-      "Item-based KNN with adjusted cosine similarity",
-      "Recommending the newest movie to everyone"
+      "It deletes movies that nobody watches",
+      "It suggests the items most relevant to each user",
+      "It edits movies for each viewer",
+      "It counts how many people watch a movie"
     ],
     answer: 1,
-    why: "The baseline uses only movie genres and one user's own ratings. It uses no information from other users, which is what the two improved models add.",
-    hint: "It uses only each movie's genres and one user's own ratings. No other users are involved."
+    why: "A recommender looks at what a user likes and suggests the items most relevant to that person, so every user can see a different list.",
+    hint: "Think about what Netflix shows you on the home screen."
   },
   {
-    q: "How does item-based collaborative filtering (ItemKNN) predict a user's rating for a movie?",
+    q: "About what share of the hours streamed on Netflix is influenced by its recommender?",
     options: [
-      "It reads the movie's plot and compares the words",
-      "It finds users with the same age and gender",
-      "It averages every rating the movie ever received",
-      "It uses the user's ratings of the most similar movies, where similar means rated alike by the same people"
+      "20%",
+      "40%",
+      "60%",
+      "80%"
     ],
     answer: 3,
-    why: "Similarity comes purely from rating patterns (adjusted cosine with shrinkage). The prediction is the user's mean plus a weighted average of their ratings of the k nearest movies.",
-    hint: "Two movies are similar when the same people rate them alike. Then look at this user's own ratings of those movies."
+    why: "Netflix has reported that about 80% of the hours streamed come from titles suggested by its recommender, so it drives most of what people watch.",
+    hint: "It is much more than half."
   },
   {
-    q: "In matrix factorization, what are the latent factors?",
+    q: "Which method recommends movies with the same features (such as genres) as the movies you rated highly?",
     options: [
-      "Genre labels written by hand for each movie",
-      "The release year and the rating of each movie",
-      "Hidden taste numbers learned for every user and every movie from the rating patterns",
-      "The age and gender of each user"
-    ],
-    answer: 2,
-    why: "Each user and movie gets a short vector (10 numbers in our run). The prediction is global mean + user bias + movie bias + the dot product of the two vectors.",
-    hint: "Nobody writes them by hand. The model learns them: in our run, 10 numbers for every user and every movie."
-  },
-  {
-    q: "Why did we use 5-fold cross-validation?",
-    options: [
-      "To train on 4 folds and test on the 5th, rotating, so every rating is tested once and all models face the same folds",
-      "To make the training run five times faster",
-      "To test the model on ratings it has already seen",
-      "To remove the users who rated few movies"
-    ],
-    answer: 0,
-    why: "It gives a mean and a standard deviation for every metric, so we can tell a real improvement from noise.",
-    hint: "Every rating should get a turn in the test set, and every model should be tested on the same split."
-  },
-  {
-    q: "What is the difference between RMSE and MAE?",
-    options: [
-      "A higher RMSE means a better model",
-      "MAE is always larger than RMSE",
-      "RMSE is only used for top-10 lists",
-      "RMSE squares the errors, so big mistakes are punished more than in MAE"
-    ],
-    answer: 3,
-    why: "Both are errors, so lower is better. RMSE is always at least as large as MAE, and a big gap between them means the model makes some large misses.",
-    hint: "One of them squares the errors before averaging. What does squaring do to a big mistake?"
-  },
-  {
-    q: "Which model had the lowest rating error (RMSE) in our 5-fold cross-validation?",
-    options: [
-      "Content-based baseline (about 1.021)",
-      "Item-based KNN (about 0.933)",
-      "GlobalMean (about 1.126)",
-      "Matrix factorization (about 0.919)"
-    ],
-    answer: 3,
-    why: "Matrix factorization 0.9192, ItemKNN 0.9326, content-based 1.0212, GlobalMean 1.1257. Matrix factorization and ItemKNN were close on MAE.",
-    hint: "Lower is better. Remember the order: GlobalMean was the worst, then our baseline, then the two collaborative models."
-  },
-  {
-    q: "In the top-10 recommendation test (Precision@10), which system scored highest?",
-    options: [
+      "Content-based filtering",
+      "Item-based collaborative filtering",
       "Matrix factorization",
-      "The simple Popularity list (same most-rated movies for everyone)",
-      "Item-based KNN",
-      "The content-based model"
+      "A most-popular list"
     ],
-    answer: 1,
-    why: "Popularity got 0.133, against 0.084 for matrix factorization. People mostly rate well-known movies, so a low rating error does not guarantee the best top-10 list.",
-    hint: "Think about which movies people usually rate: ones they already know, which are usually well known."
+    answer: 0,
+    why: "Content-based filtering compares the features of movies, such as genres, with the movies you liked. Collaborative methods use other people's ratings instead.",
+    hint: "This method looks at what the movie IS, not at who else watched it."
   },
   {
-    q: "What happened in matrix factorization when the regularization was too small (reg = 0.02)?",
+    q: "In item-based collaborative filtering, when are two movies similar?",
     options: [
-      "The model ignored taste and predicted only averages",
-      "Nothing changed",
-      "It overfitted: it memorized the training ratings and the error rose to about 1.03",
-      "It trained faster and became the best model"
+      "When they have the same title",
+      "When they came out in the same year",
+      "When the same people rate them alike",
+      "When they have the same director"
     ],
     answer: 2,
-    why: "Too little penalty lets the model memorize noise. Too much (reg 0.3 or more) underfits. The best value in our sweep was 0.15 (RMSE 0.9192).",
-    hint: "Regularization is a penalty. What happens to a model that has almost no penalty and too much freedom?"
+    why: "Item-based CF uses only the ratings. Two movies are similar when many users give them similar ratings, whatever their title, year or director.",
+    hint: "This method only uses the ratings table."
   },
   {
-    q: "How does MovieMatch handle the cold-start problem for a movie that nobody has rated?",
+    q: "What does the matrix factorization model learn about each user and each movie?",
     options: [
-      "It never recommends it",
-      "It describes the movie by its content (genres, words in its story, era), so no ratings are needed",
-      "It gives it a random rating",
-      "It waits until 100 users have rated it"
+      "Their age and gender",
+      "Their exact list of genres",
+      "A few hidden \"taste factors\"",
+      "Their favorite actors"
+    ],
+    answer: 2,
+    why: "Matrix factorization learns a small set of hidden factors for every user and every movie. A high match between them means a high predicted rating.",
+    hint: "The factors are not written in the data. The model finds them by itself."
+  },
+  {
+    q: "What does the MovieLens 100K dataset contain?",
+    options: [
+      "943 users, 1,682 movies and 100,000 ratings",
+      "100 users and 1,000 movies",
+      "10,000 users and 100 movies",
+      "1,682 users and 943 movies"
+    ],
+    answer: 0,
+    why: "MovieLens 100K has 943 users, 1,682 movies and 100,000 ratings. Remember that there are more movies than users.",
+    hint: "The name 100K tells you the number of ratings."
+  },
+  {
+    q: "What happens in each round of 5-fold cross-validation?",
+    options: [
+      "Four folds train the model and the fifth fold tests it",
+      "All the ratings are used for both training and testing",
+      "One fold trains the model and four folds test it",
+      "The model is trained on the test fold"
+    ],
+    answer: 0,
+    why: "The data is split into 5 folds. Each round trains on 4 folds and tests on the remaining one, and every fold is the test fold once.",
+    hint: "The model must never be tested on data it trained on."
+  },
+  {
+    q: "Which statement about RMSE is correct?",
+    options: [
+      "Higher is better",
+      "It counts the movies we recommend",
+      "It only works for popular movies",
+      "Lower is better, and big mistakes count more"
+    ],
+    answer: 3,
+    why: "RMSE measures the error of the predicted ratings. A lower value means better predictions, and because errors are squared, big mistakes count more.",
+    hint: "It is an error, so you want it to be small."
+  },
+  {
+    q: "Which of these models had the best (lowest) RMSE in the results?",
+    options: [
+      "Content-based baseline",
+      "Hybrid",
+      "Item-based CF",
+      "Global mean"
     ],
     answer: 1,
-    why: "The site's matcher compares each movie's content fingerprint with the taste profile built from your picks, so new titles can still be found.",
-    hint: "A brand-new movie has no ratings, but what information does it still have about itself?"
+    why: "In our results the hybrid model had the lowest RMSE, because it combines the strengths of the different models.",
+    hint: "The best model combined more than one idea."
+  },
+  {
+    q: "Where did the models make their biggest errors?",
+    options: [
+      "On very popular movies",
+      "On users with the most ratings",
+      "On extreme ratings (1 star and 5 stars)",
+      "On 3-star ratings"
+    ],
+    answer: 2,
+    why: "Models tend to predict values near the average, so they miss the extreme 1-star and 5-star ratings the most.",
+    hint: "Predictions stay close to the middle, so which ratings are far from the middle?"
   }
 ];

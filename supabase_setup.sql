@@ -26,7 +26,7 @@ revoke all on public.quiz_results from anon, authenticated;
 create or replace function public.submit_result(p_name text, p_answers jsonb, p_duration int)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
-  k int[] := array[0,1,3,2,0,3,3,1,2,1];
+  k int[] := array[1,3,0,2,2,0,0,3,1,2];
   s int := 0;
   i int;
 begin

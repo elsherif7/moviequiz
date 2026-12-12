@@ -1,10 +1,10 @@
-/* Student quiz: details -> 10 questions (one at a time, options shuffled) -> saved result + answer review. */
+/* Student quiz: details -> 10 questions (one at a time, options in the same order as questions.js) -> saved result + answer review. */
 (function () {
   "use strict";
   var Z = window.QZ, C = Z.C, esc = Z.esc, $ = Z.$, DB = Z.DB, Q = window.QUIZ_QUESTIONS, N = Q.length;
   var SKEY = "mmq-state";
   var L = ["A", "B", "C", "D", "E"];
-  var S = null;       // { name, id, order:[[opt indexes shuffled]], answers:[-1..], i, t0 }
+  var S = null;       // { name, id, order:[[opt indexes, in order]], answers:[-1..], i, t0 }
   var app = $("app");
 
   /* ---------- motion helpers ---------- */
@@ -38,7 +38,6 @@
     KEYS(e);
   });
 
-  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function save() { try { sessionStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} }
   function load() {
     try {
@@ -132,7 +131,7 @@
       location.href = "admin.html"; return;
     }
     if (S && S.order) { S.name = name; S.i = 0; }
-    else S = { name: name, order: Q.map(function (q) { return shuffle(q.options.map(function (_, i) { return i; })); }), answers: Q.map(function () { return -1; }), i: 0, t0: Date.now() };
+    else S = { name: name, order: Q.map(function (q) { return q.options.map(function (_, i) { return i; }); }), answers: Q.map(function () { return -1; }), i: 0, t0: Date.now() };
     save(); question(); window.scrollTo(0, 0);
   }
 
